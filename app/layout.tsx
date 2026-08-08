@@ -46,6 +46,13 @@ export default function RootLayout({
       <body
         className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable} font-body antialiased`}
       >
+        {/* Skip to content link for keyboard navigation — Validates: Requirements 9.5, 9.6 */}
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[200] focus:px-4 focus:py-2 focus:bg-accent focus:text-white focus:rounded-md"
+        >
+          Skip to content
+        </a>
         <ThemeProvider>
           <SmoothScrollProvider>
             <CursorProvider>

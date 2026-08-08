@@ -22,6 +22,13 @@ vi.mock("react-tilt", () => ({
   ),
 }));
 
+// Mock lucide-react icons
+vi.mock("lucide-react", () => ({
+  ExternalLink: ({ className }: any) => <svg data-testid="icon-external-link" className={className} />,
+  Globe: ({ className }: any) => <svg data-testid="icon-globe" className={className} />,
+  Github: ({ className }: any) => <svg data-testid="icon-github" className={className} />,
+}));
+
 // Default: desktop (useMediaQuery returns true for min-width: 768px)
 let mockMediaQuery = true;
 vi.mock("@/hooks/useMediaQuery", () => ({

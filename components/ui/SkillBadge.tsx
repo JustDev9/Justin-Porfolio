@@ -9,18 +9,18 @@ import {
   SiPhp,
   SiC,
   SiHtml5,
-  SiCss3,
+  SiCss,
   SiReact,
   SiNextdotjs,
   SiVuedotjs,
   SiGit,
   SiGithub,
-  SiVisualstudiocode,
   SiFigma,
   SiSupabase,
   SiMysql,
 } from "react-icons/si";
 import { FaJava, FaDatabase } from "react-icons/fa";
+import { VscVscode } from "react-icons/vsc";
 import { cn } from "@/lib/utils";
 import { EASE_SPRING } from "@/lib/animations";
 
@@ -38,14 +38,14 @@ const iconMap: Record<string, IconType> = {
   php: SiPhp,
   c: SiC,
   html: SiHtml5,
-  css: SiCss3,
+  css: SiCss,
   sql: FaDatabase,
   react: SiReact,
   nextjs: SiNextdotjs,
   vuejs: SiVuedotjs,
   git: SiGit,
   github: SiGithub,
-  vscode: SiVisualstudiocode,
+  vscode: VscVscode,
   figma: SiFigma,
   supabase: SiSupabase,
   mysql: SiMysql,

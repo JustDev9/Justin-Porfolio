@@ -2,7 +2,8 @@
 
 import { Tilt } from "react-tilt";
 import { motion } from "framer-motion";
-import { ExternalLink, Globe, Github } from "lucide-react";
+import { Globe } from "lucide-react";
+import { FaGithub } from "react-icons/fa";
 import { cn } from "@/lib/utils";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 
@@ -66,7 +67,7 @@ export default function ProjectCard({
       </div>
 
       {/* Links */}
-      <div className="mt-4 pt-4 border-t border-border flex gap-3 mt-auto">
+      <div className="mt-auto pt-4 border-t border-border flex gap-3">
         <a
           href={sourceUrl}
           target="_blank"
@@ -80,7 +81,7 @@ export default function ProjectCard({
             "min-w-[44px] min-h-[44px] items-center"
           )}
         >
-          <Github className="w-4 h-4" />
+          <FaGithub className="w-4 h-4" />
           <span>Source</span>
         </a>
 
