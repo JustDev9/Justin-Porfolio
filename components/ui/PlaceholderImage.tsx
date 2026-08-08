@@ -73,6 +73,7 @@ export function PlaceholderImage({
 
       {/* Actual image (hidden until loaded) */}
       {src && (
+        // eslint-disable-next-line @next/next/no-img-element
         <img
           src={src}
           alt={alt}

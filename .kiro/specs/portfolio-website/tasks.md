@@ -123,8 +123,8 @@ Build a premium, interactive single-page developer portfolio for Justin O. Del R
     - Minimum 24x24px icon size, 44x44px tap target
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 8.4_
 
-- [ ] 5. Effects and decorative components
-  - [-] 5.1 Create CustomCursor component
+- [x] 5. Effects and decorative components
+  - [x] 5.1 Create CustomCursor component
     - Two elements: small dot (8px) + ring (40px) following mouse with different lerp speeds
     - Ring expands on hover over interactive elements, dot scales down
     - Morph to text-select bar on text hover
@@ -132,28 +132,28 @@ Build a premium, interactive single-page developer portfolio for Justin O. Del R
     - `mix-blend-mode: difference` for visibility
     - _Requirements: 7.5_
 
-  - [-] 5.2 Create LoadingScreen component
+  - [x] 5.2 Create LoadingScreen component
     - Plays only on first visit (sessionStorage check)
     - Initials typewriter animation → split reveal → fade out (2.5s total)
     - Respects `prefers-reduced-motion` (instant show of content)
     - Manages focus: traps during animation, releases on complete
     - _Requirements: 7.3, 9.5_
 
-  - [-] 5.3 Create ParticleGrid background component
+  - [x] 5.3 Create ParticleGrid background component
     - Canvas-based responsive particle/grid pattern
     - Theme-aware: light particles in dark mode, dark particles in light mode
     - Mouse interaction and parallax shift on scroll
     - Reduced density on mobile; `pointer-events: none`, `aria-hidden: true`
     - _Requirements: 7.5_
 
-  - [-] 5.4 Create GradientBlobs decorative component
+  - [x] 5.4 Create GradientBlobs decorative component
     - Animated gradient blobs with slow orbit (20-40s CSS keyframe cycles)
     - Dark mode: indigo + slate-blue at 10-15% opacity; Light mode: at 5-10% opacity
     - `pointer-events: none`, `aria-hidden: true`
     - _Requirements: 7.5_
 
-- [ ] 6. 3D scene components (React Three Fiber)
-  - [-] 6.1 Create HeroScene with floating geometric shapes
+- [x] 6. 3D scene components (React Three Fiber)
+  - [x] 6.1 Create HeroScene with floating geometric shapes
     - R3F `<Canvas>` with transparent background, positioned behind ID card
     - Create `FloatingShapes.tsx`: 4-6 wireframe geometries (icosahedron, torus, octahedron) with sinusoidal float motion
     - Create `MouseTracker.tsx`: lerped mouse position for 3D reactivity
@@ -163,14 +163,14 @@ Build a premium, interactive single-page developer portfolio for Justin O. Del R
     - Dynamic import for code splitting
     - _Requirements: 7.5, 9.1_
 
-- [ ] 7. Hero section with hanging ID card
-  - [ ] 7.1 Create IDCardContent component
+- [x] 7. Hero section with hanging ID card
+  - [x] 7.1 Create IDCardContent component
     - Layout: circular photo area (120px, PlaceholderImage) → name (bold, text-2xl) → title/tagline → divider → decorative barcode SVG
     - Theme-aware colors via dark: variants
     - Decorative barcode is `aria-hidden: true`
     - _Requirements: 1.1, 1.2, 1.3, 1.6, 9.2_
 
-  - [ ] 7.2 Create Lanyard component
+  - [x] 7.2 Create Lanyard component
     - SVG path with catenary curve connecting top of viewport to card
     - Accent color gradient ribbon (6-8px wide)
     - Subtle follow delay on card swing
@@ -178,7 +178,7 @@ Build a premium, interactive single-page developer portfolio for Justin O. Del R
     - Fades with card on scroll
     - _Requirements: 7.5_
 
-  - [ ] 7.3 Create IDCard component with swing animation
+  - [x] 7.3 Create IDCard component with swing animation
     - Conference badge styling: rounded-2xl, box shadow, surface background, notch at top
     - Dimensions: ~320px × 420px desktop, scales on mobile
     - Damped pendulum swing animation on load (rotateZ ±3° → 0° over 2s)
@@ -186,7 +186,7 @@ Build a premium, interactive single-page developer portfolio for Justin O. Del R
     - Drop-shadow shifts with swing
     - _Requirements: 1.1, 1.3, 1.4, 7.3_
 
-  - [ ] 7.4 Create HeroSection composing IDCard, Lanyard, HeroScene, and ScrollIndicator
+  - [x] 7.4 Create HeroSection composing IDCard, Lanyard, HeroScene, and ScrollIndicator
     - Full viewport height on desktop (≥1024px)
     - Layer ordering: ParticleGrid → GradientBlobs → HeroScene → IDCard (foreground)
     - H1 heading with Justin's full name (largest text element in section)
@@ -197,8 +197,8 @@ Build a premium, interactive single-page developer portfolio for Justin O. Del R
 - [ ] 8. Checkpoint - Verify hero section renders correctly
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 9. Navigation bar
-  - [ ] 9.1 Create Navbar component with active section tracking and ThemeToggle
+- [x] 9. Navigation bar
+  - [x] 9.1 Create Navbar component with active section tracking and ThemeToggle
     - Fixed at top, above all content (z-index)
     - Links to: Hero, Achievements, About, Projects, Skills, Contact
     - Active section highlighting based on scroll position (IntersectionObserver or ScrollTrigger)
@@ -211,7 +211,7 @@ Build a premium, interactive single-page developer portfolio for Justin O. Del R
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 8.4, 9.5, 9.6_
 
 - [ ] 10. Content sections
-  - [ ] 10.1 Create AchievementCard component
+  - [-] 10.1 Create AchievementCard component
     - Card with surface background, rounded corners, border
     - Layout: icon (accent color, 32-40px) + title (bold) + description (muted)
     - Hover: elevation increase, border becomes accent
@@ -226,14 +226,14 @@ Build a premium, interactive single-page developer portfolio for Justin O. Del R
     - Wrapped in SectionWrapper for scroll-triggered reveal
     - _Requirements: 3.3, 7.3, 8.1_
 
-  - [ ] 10.3 Create AboutSection with parallax and key facts
+  - [-] 10.3 Create AboutSection with parallax and key facts
     - Biography paragraph (50-200 words) from portfolio data
     - Secondary image/avatar (≥100x100px) with PlaceholderImage fallback
     - At least 3 key facts displayed as distinct labeled items with visible separation
     - Wrapped in SectionWrapper
     - _Requirements: 3.1, 3.2, 3.3, 3.4_
 
-  - [ ] 10.4 Create ProjectCard component with 3D tilt effect
+  - [-] 10.4 Create ProjectCard component with 3D tilt effect
     - Display: title, description (≤150 chars), technologies as labels
     - Source code link (always present), optional demo link
     - Links open in new tab with `rel="noopener noreferrer"`
@@ -248,7 +248,7 @@ Build a premium, interactive single-page developer portfolio for Justin O. Del R
     - Wrapped in SectionWrapper
     - _Requirements: 4.1, 4.6, 8.1, 8.2_
 
-  - [ ] 10.6 Create SkillBadge component
+  - [-] 10.6 Create SkillBadge component
     - Icon/logo + text label for each skill
     - Fallback if icon fails: display text label only
     - Staggered pop-in animation (scale + rotate, 300ms, 80ms stagger)
@@ -269,7 +269,7 @@ Build a premium, interactive single-page developer portfolio for Justin O. Del R
     - Links open in new tabs
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5_
 
-  - [ ] 10.9 Create Footer component
+  - [-] 10.9 Create Footer component
     - Simple footer with copyright and optional links
     - Semantic `<footer>` element
     - _Requirements: 9.3_
