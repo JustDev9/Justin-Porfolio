@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Space_Grotesk, Inter, JetBrains_Mono } from "next/font/google";
-import { ThemeProvider } from "@/providers/ThemeProvider";
-import { SmoothScrollProvider } from "@/providers/SmoothScrollProvider";
-import { CursorProvider } from "@/providers/CursorProvider";
+import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
+import { RouteTransitionShell } from "@/components/motion/RouteTransitionShell";
+import { SmoothScrollIsland } from "@/components/motion/SmoothScrollIsland";
+import { generateRouteMetadata } from "@/lib/metadata/route-metadata";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -23,18 +25,7 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: "Justin O. Del Rosario | Full Stack Developer",
-  description:
-    "Full Stack Developer portfolio showcasing projects, skills, and achievements. Building software that entertains and helps people.",
-  openGraph: {
-    title: "Justin O. Del Rosario | Full Stack Developer",
-    description:
-      "Full Stack Developer portfolio showcasing projects, skills, and achievements. Building software that entertains and helps people.",
-    type: "website",
-    locale: "en_US",
-  },
-};
+export const metadata: Metadata = generateRouteMetadata("/");
 
 export default function RootLayout({
   children,
@@ -42,24 +33,24 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" style={{ scrollPaddingTop: "80px" }}>
       <body
-        className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable} font-body antialiased`}
+        className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable} antialiased`}
       >
-        {/* Skip to content link for keyboard navigation — Validates: Requirements 9.5, 9.6 */}
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[200] focus:px-4 focus:py-2 focus:bg-accent focus:text-white focus:rounded-md"
-        >
+        {/* Skip link — first focusable control for keyboard users */}
+        <a href="#main-content" className="skip-link">
           Skip to content
         </a>
-        <ThemeProvider>
-          <SmoothScrollProvider>
-            <CursorProvider>
-              {children}
-            </CursorProvider>
-          </SmoothScrollProvider>
-        </ThemeProvider>
+
+        <Header />
+
+        <main id="main-content" tabIndex={-1}>
+          <RouteTransitionShell>{children}</RouteTransitionShell>
+        </main>
+
+        <SmoothScrollIsland />
+
+        <Footer />
       </body>
     </html>
   );

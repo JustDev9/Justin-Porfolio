@@ -1,0 +1,26 @@
+[
+  {
+    "projectId": "meowderer",
+    "presentation": "typographic",
+    "aspectRatio": "3/2",
+    "label": "Meowderer project media unavailable",
+    "narrativePurpose": "Identify the project and preserve its media position without implying an undocumented interface or outcome.",
+    "intendedSurfaces": ["home:selected-work", "work:index", "work:case-study"]
+  },
+  {
+    "projectId": "sandyfeet-reserve",
+    "presentation": "typographic",
+    "aspectRatio": "3/2",
+    "label": "Sandyfeet Reserve project media unavailable",
+    "narrativePurpose": "Identify the project and preserve its media position without implying an undocumented interface or outcome.",
+    "intendedSurfaces": ["home:selected-work", "work:index", "work:case-study"]
+  },
+  {
+    "projectId": "confidential-nda-project",
+    "presentation": "typographic",
+    "aspectRatio": "3/2",
+    "label": "Confidential project media withheld",
+    "narrativePurpose": "Communicate the documented NDA limitation while preserving media geometry and disclosing no protected project detail.",
+    "intendedSurfaces": ["home:selected-work", "work:index", "work:case-study"]
+  }
+]

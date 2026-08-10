@@ -2,1065 +2,528 @@
 
 ## Overview
 
-This design describes a premium, highly interactive single-page developer portfolio for Justin O. Del Rosario. Built with Next.js 14 (App Router), the site goes beyond a standard portfolio by incorporating 3D elements, scroll-triggered animations, custom cursor interactions, and particle effects — inspired by top-tier developer portfolios (Pierre Nel, Jesse Martinez, Mason Wong, Yanne Sidibe).
+This design replaces the obsolete single-page hanging-ID-card concept with a multi-route, work-first editorial portfolio built on the existing Next.js 14 App Router. Every public route is statically generated from verified content and rendered as complete semantic HTML by Server Components; small Client Component islands add navigation state, the modal mobile menu, route transitions, and narrowly justified motion. The architecture treats content truth, media provenance, accessibility, fallback behavior, and reproducible acceptance evidence as release-blocking concerns.
 
-The experience features:
-- **Hanging ID Card hero** — a conference-badge-style card with lanyard that dangles on page load and transitions on scroll
-- **Dark/Light mode toggle** with Tailwind's class strategy for user-controlled theme switching
-- **Professional color palette** — deep navy/slate for dark mode, clean white/light gray for light mode, warm indigo accent
-- **Achievements section** highlighting hackathon wins, academic awards, and extracurriculars
-- **3D floating geometric shapes** in the background that react to mouse movement (React Three Fiber)
-- **Custom animated cursor** that morphs when hovering interactive elements
-- **GSAP-powered scroll animations** with parallax layers and text reveals
-- **Smooth Lenis scrolling** for a butter-smooth feel
-- **Magnetic buttons**, **3D tilt cards**, and **animated gradient blobs**
-- **Loading intro animation** on first visit
+The original art direction is **Field Notes / Built Evidence**: a near-black shared shell frames warm reading fields and muted project-specific fields, with one amber/copper accent family. Work reads like an edited technical journal rather than a card gallery. Typography, hairline rules, deliberate crops, and a 12-column grid carry the identity; motion supports reading order and never gates content. The supplied MengTo playbooks informed pacing, work-first chaptering, restrained transforms, one scroll owner, and cleanup discipline. No reference identity, layout, copy, imagery, or claim is copied.
 
-The site satisfies all existing requirements while delivering a "wow factor" interactive experience. Images use a placeholder approach — swap-ready when assets arrive.
+### Design decisions
+
+- **Routes:** `/`, `/work`, statically generated `/work/[slug]`, `/about`, and `/contact`; unknown or unpublished slugs resolve to the App Router not-found UI.
+- **Rendering:** server-first Server Components provide headings, content, links, metadata, JSON-LD, and fallbacks in initial HTML. Client islands do not fetch required content.
+- **Home sequence:** exactly six top-level editorial chapters, in order: `OpeningStatement`, `SelectedWork`, `Capabilities`, `Evidence`, `AboutPreview`, `ContactFinale`.
+- **Motion:** Framer Motion owns route enter/exit presentation and menu/disclosure feedback. GSAP is optional and restricted to once-only chapter/media reveals or one justified desktop narrative sequence. CSS owns simple state transitions. Each property has one animation owner.
+- **Scrolling:** Lenis is the sole optional smooth-scroll engine. It is initialized once only in full-motion, fine-pointer mode; native scrolling is the baseline and fallback. No Locomotive Scroll or second interpolation engine is permitted.
+- **WebGL:** **not used**. The verified work has no spatial or shader-led narrative that would justify its runtime, accessibility, provenance, and cleanup cost. Existing Three/R3F scenes are excluded from the redesign. The generic fallback contract remains documented so a future publication-approved WebGL proposal cannot bypass Requirements 8 and 11.
+- **Identity media:** `public/images/profile.jpg` is the only permitted visual depiction of Justin. Project media must be provenance-complete or use an authored static typographic field.
+- **Truth boundary:** the current `data/portfolio-data.ts` is migration evidence, not a safe public schema. Phone and date of birth remain unpublished unless a scoped `Publication_Approval` explicitly authorizes them; no copy process may infer or embellish claims.
+- **Deployment:** use the standard Next.js production build on Vercel-compatible hosting, with all content routes prerendered. Do not use `output: "export"`; retaining native not-found and metadata behavior is preferable while still producing static route output.
+
+### Research and repository findings
+
+Repository inspection found Next.js `14.2.35`, React 18, App Router, Framer Motion, GSAP, Lenis, Three/R3F, Vitest, and fast-check. The current `app/page.tsx` is a client-only single page composed around a loading overlay, custom cursor, ID card, and WebGL decoration; it does not meet the current route, server-rendering, fallback, or verification requirements. `data/portfolio-data.ts` supplies the verified migration baseline but mixes public facts with phone and DOB, uses generic GitHub destinations for some projects, and lacks case-study, approval, and provenance records. The supplied local MengTo guidance recommends work-led editorial chapters, static-first content, restrained scale/parallax, one smooth-scroll engine, reduced-motion bypasses, and comprehensive resource cleanup; those principles are adapted into the original Field Notes direction.
 
 ## Architecture
 
-### High-Level Architecture
+### System context
 
 ```mermaid
-graph TD
-    A[Next.js 14 App Router] --> B[Static Site Generation]
-    B --> C[Single Page Layout]
-    
-    C --> D[LoadingScreen - Intro Animation]
-    C --> E[CustomCursor - Global]
-    C --> F[Navbar - Fixed Nav + Dark Mode Toggle]
-    C --> G[HeroSection - Hanging ID Card]
-    C --> H[AchievementsSection - Awards & Honors]
-    C --> I[AboutSection - Parallax + Facts]
-    C --> J[ProjectsSection - 3D Tilt Cards]
-    C --> K[SkillsSection - Staggered Grid]
-    C --> L[ContactSection - Magnetic Buttons]
-    C --> M[Footer]
-    
-    N[ParticleGrid Background] --> C
-    O[GradientBlobs Decorative] --> C
-    
-    P[Lenis Smooth Scroll] --> C
-    Q[GSAP ScrollTrigger] --> G
-    Q --> H
-    Q --> I
-    Q --> J
-    Q --> K
-    
-    R[React Three Fiber] --> G
-    S[Framer Motion] --> C
-    T[Tailwind CSS + Dark Mode] --> C
-    U[Portfolio Data Module] --> G
-    U --> H
-    U --> I
-    U --> J
-    U --> K
-    U --> L
-    
-    V[ThemeProvider] --> C
+flowchart TD
+  CM[Verified Content + Publication Approvals] --> V[Build-time validators]
+  AM[Asset Manifest + media files] --> V
+  V --> SC[Next.js Server Components]
+  SC --> H[Static semantic HTML per route]
+  H --> CI[Client enhancement islands]
+  CI --> NAV[Active navigation + modal menu + focus]
+  CI --> FM[Framer route transition shell]
+  CI --> MOT[Optional GSAP reveals + sole Lenis instance]
+  H --> META[Metadata, JSON-LD, sitemap, robots]
+  VM[Verification Manifest] --> PIPE[Verification Pipeline]
+  H --> PIPE
+  META --> PIPE
+  PIPE --> REP[Revision-bound JSON + Markdown reports]
+  REP --> GATE[Completion Gate]
 ```
 
-### Technology Stack
+### App Router and static-generation plan
 
-| Layer | Technology | Rationale |
-|-------|-----------|-----------|
-| Framework | Next.js 14 (App Router) | SSG, App Router architecture, excellent DX |
-| Language | TypeScript | Type safety, IDE support, error prevention |
-| Styling | Tailwind CSS v3.4 | Utility-first, dark mode class strategy, responsive design |
-| Theme | next-themes | Dark/light mode persistence, SSR-safe, no flash |
-| Animations (declarative) | Framer Motion 11 | Component transitions, layout animations, gesture support |
-| Animations (scroll/timeline) | GSAP + ScrollTrigger | Advanced scroll-triggered animations, text reveals, parallax |
-| 3D Graphics | Three.js + React Three Fiber + Drei | Floating geometric shapes, 3D scene in hero background |
-| Smooth Scroll | Lenis | Butter-smooth native-feel scrolling |
-| Tilt Effects | react-tilt or vanilla-tilt | 3D perspective tilt on project cards |
-| Icons | Lucide React + React Icons | Comprehensive icon set including brand icons |
-| Deployment | Vercel | Zero-config Next.js hosting, edge CDN |
+| Route/file | Rendering and responsibility |
+|---|---|
+| `app/layout.tsx` | Server root layout. Emits fonts, skip link, shared header/footer, canonical site configuration, and `RouteTransitionShell` island around route content. No blocking loader. |
+| `app/page.tsx` | Static Server Component containing exactly six ordered `section` chapters; one `h1` in Opening Statement. |
+| `app/work/page.tsx` | Static Server Component listing all and only published projects with always-visible title, role, summary, technology, link state, and case-study action. |
+| `app/work/[slug]/page.tsx` | `generateStaticParams()` returns stable slugs for all published projects; `dynamicParams = false`; page and `generateMetadata` read the same validated project record. Uses `notFound()` defensively. |
+| `app/work/[slug]/not-found.tsx` | Neutral not-found heading and direct `/work` link. |
+| `app/about/page.tsx` | Static biography, portrait, education, achievements, certifications, and grouped skills. |
+| `app/contact/page.tsx` | Static email, GitHub, and LinkedIn actions; no form or unverified availability promise. |
+| `app/sitemap.ts` | Build-derived public route list from published project records only. |
+| `app/robots.ts` | Indexing directives and absolute sitemap URL. |
+| `app/not-found.tsx` | Global recovery route with navigation to work and home. |
 
-### Color Palette — Professional & Friendly
+`generateStaticParams`, route metadata, sitemap, JSON-LD, navigation, and page rendering consume one validated, immutable build-time content graph. A project cannot appear in one surface and disappear from another because separate hand-maintained lists are prohibited. Canonical origin is a required deployment environment value validated during build; every canonical is absolute HTTPS. Standard Next.js image optimization and route prerendering are retained.
 
-The palette is intentionally clean and corporate-friendly while remaining modern. Good contrast, readable, and not flashy — designed to impress recruiters and employers.
+### Server/client boundary
 
-| Token | Dark Mode | Light Mode | Usage |
-|-------|-----------|------------|-------|
-| `background` | `#0f172a` (deep navy/slate) | `#ffffff` (clean white) | Page background |
-| `surface` | `#1e293b` (dark slate) | `#f8fafc` (light gray) | Cards, navbar, elevated surfaces |
-| `surface-alt` | `#334155` (medium slate) | `#f1f5f9` (subtle gray) | Hover states, secondary surfaces |
-| `accent` | `#6366f1` (warm indigo) | `#4f46e5` (slightly deeper indigo) | Primary accent — links, buttons, highlights |
-| `accent-hover` | `#818cf8` (lighter indigo) | `#4338ca` (darker indigo) | Hover/active states |
-| `accent-subtle` | `rgba(99,102,241,0.1)` | `rgba(79,70,229,0.08)` | Accent backgrounds, badges |
-| `text-primary` | `#f8fafc` (near-white) | `#0f172a` (deep navy) | Headings, body text |
-| `text-secondary` | `#94a3b8` (cool gray) | `#64748b` (slate gray) | Subtitles, captions, muted text |
-| `text-tertiary` | `#64748b` (darker gray) | `#94a3b8` (lighter gray) | Placeholders, less important |
-| `border` | `#334155` (slate border) | `#e2e8f0` (light border) | Dividers, card borders |
-| `success` | `#10b981` | `#059669` | Positive states |
-| `warning` | `#f59e0b` | `#d97706` | Warnings |
+Server Components own all meaningful markup, content selection, link availability, responsive image descriptors, figure captions, fallback copy, metadata, and structured data. Client islands receive small serializable view models:
 
-### Rendering Strategy
+- `ActiveRouteIndicator` derives the active top-level route (`/work` also covers `/work/*`) and applies one `aria-current="page"`.
+- `MobileMenuDialog` owns only open state, focus containment/return, Escape handling, background inertness, and close-before-navigation behavior.
+- `RouteTransitionShell` uses the current pathname as a visual key. The destination React tree mounts and route activation occurs immediately; any outgoing visual layer is `aria-hidden`, inert, and `pointer-events:none`. `AnimatePresence` uses synchronous overlap rather than `mode="wait"`. Enter lasts 300–700 ms; exit is at most 400 ms. Focus moves to the destination `h1` after the pathname commit, never after animation completion.
+- `ChapterRevealIsland` enhances already-visible server markup only after capability checks. It adds transforms/opacity from the final state without placing pre-hydration content behind `visibility:hidden` or an overlay.
+- `SmoothScrollIsland` initializes exactly one Lenis instance when full motion, a fine pointer, and initialization success are all true. Anchor focus and URL behavior remain native-compatible; reduced motion and any failure destroy/bypass Lenis.
+- `MediaState` may replace a reserved loading/failure layer, but the associated caption, alt-equivalent, and action remain server-rendered.
 
-The portfolio is **statically generated** — all content is known at build time. The 3D scene, animations, interactive effects, and theme toggle are client-side only (loaded via `"use client"` directives). This ensures:
-- Fast initial paint (pre-rendered HTML shell)
-- Progressive enhancement (content visible before JS hydration)
-- No server runtime needed
-- Dark/light mode persisted via `localStorage` with SSR-safe hydration (next-themes handles flash prevention)
+No route is converted wholesale to `"use client"`. If hydration or any island fails, native links, native scrolling, semantic sections, project narratives, and contact actions remain operable.
 
-### Project Structure
+### Visual system
 
+| Role | Specification |
+|---|---|
+| Near-black shell | `#121210` / token `--field-ink`; global header/footer, route frame, and selected chapter boundaries. |
+| Warm reading field | `#F1EBDD` / `--field-paper`; long-form case-study and biography surfaces. |
+| Accent family | Copper/amber only: `#C86B3C` core with contrast-safe dark/light variants; links, focus, rules, and final CTA. |
+| Muted project fields | A controlled set such as clay, moss, and slate, assigned in data; never additional interaction accents. |
+| Display type | Local/self-hosted grotesk variable role for major titles, tight but non-colliding line-height. |
+| Prose type | Neutral sans role, 1.5–1.7 line-height, maximum `80ch`. |
+| Metadata type | Compact mono role for role, year/status, technology, and labels; never all-caps paragraphs. |
+| Grid | At ≥1280 px, 12 columns and `clamp(40px, 4vw, 64px)` outer margins. Tablet uses ≤2 collection columns; <768 px is one reading column. |
+| Spacing | 4, 8, 12, 16, 24, 32, 48, 64, 96, 128 px tokens; chapter padding uses 64–128 desktop and 48–80 mobile. |
+| Media | Reserved `aspect-ratio`, deliberate crops, square/landscape project frames, near-zero shadow, hairline borders. Full bleed only for the opening portrait composition or one case-study narrative moment. |
+| States | Hover, focus, active, loading, disabled, error, and selected states use border/weight/underline/icon/text changes without layout shift. Focus is ≥2 px and ≥3:1. Targets are ≥44×44 CSS px. |
+
+The opening uses a stable portrait/project composition, not an ID card. Selected Work follows immediately. Each project changes the muted editorial field but preserves the single accent family. Capabilities use oversized controlled typography; evidence uses ruled records rather than badge cards; the contact finale switches decisively to the accent field. The same visual grammar continues across route pages.
+
+### Home chapter contract
+
+`HomePage` renders exactly these direct chapter regions and no additional top-level `section`:
+
+1. `OpeningStatement`: sole `h1` “Justin O. Del Rosario,” verified full-stack positioning, visible Work and Contact actions, and the supplied profile image.
+2. `SelectedWork`: Meowderer, Sandyfeet Reserve, then the NDA-safe entry; the first title/action is visible without hover or animation.
+3. `Capabilities`: verified skills only, grouped by the content model.
+4. `Evidence`: verified education, achievement, and certification excerpts only.
+5. `AboutPreview`: concise verified biography and `/about` action.
+6. `ContactFinale`: verified email, GitHub, and LinkedIn actions.
+
+Each is a semantic `section` with `aria-labelledby`; decorative wrappers are `div`s. Shared header and footer remain outside this count.
+
+### Motion, lifecycle, and fallback architecture
+
+A capability state machine resolves `static | reduced | full` before enhancement. Static is the server default. Reduced mode bypasses Lenis, ScrollTrigger/scrub/pin, parallax, custom cursor, continuous motion, and transitions longer than 100 ms. Coarse pointers disable cursor-following, magnetic, and hover-only effects. Full mode allows route transitions, once-only chapter reveals (400–800 ms, related-item stagger 40–90 ms), and control feedback (120–260 ms). Media hover scale is capped at 1.02; any parallax is capped at 5% and is omitted below 1024 px.
+
+GSAP/ScrollTrigger is permitted only for a selected-work editorial reveal or case-study narrative where CSS/Framer cannot express the sequence clearly. No pinned horizontal sequence is planned; all widths use vertical document flow, avoiding mobile substitution complexity. Framer owns route wrapper properties; GSAP owns only explicitly marked descendant reveal properties; CSS owns pseudo-class states. Ownership is documented in `lib/motion/registry.ts` and tested for duplicate targets.
+
+Every enhancement registers with a route-scoped `ResourceRegistry`:
+
+```typescript
+interface DisposableResource {
+  kind: "raf" | "timeline" | "observer" | "timer" | "listener" | "media" | "webgl";
+  pause?(): void;
+  resume?(): void;
+  dispose(): void;
+}
+interface ResourceRegistry {
+  register(resource: DisposableResource): () => void;
+  pauseContinuous(reason: "hidden" | "offscreen"): void;
+  resumeContinuous(): void;
+  disposeAll(): void;
+  snapshot(): Record<DisposableResource["kind"], number>;
+}
 ```
-portfolio/
-├── app/
-│   ├── layout.tsx              # Root layout: fonts, metadata, ThemeProvider, Lenis
-│   ├── page.tsx                # Main page composing all sections
-│   └── globals.css             # Tailwind directives, CSS custom properties, cursor styles
-├── components/
-│   ├── layout/
-│   │   ├── Navbar.tsx          # Fixed nav with active section + dark mode toggle
-│   │   └── Footer.tsx          # Footer
-│   ├── sections/
-│   │   ├── HeroSection.tsx     # Hanging ID card + 3D background + scroll indicator
-│   │   ├── AchievementsSection.tsx # Awards/honors badge grid
-│   │   ├── AboutSection.tsx    # Parallax bio + key facts
-│   │   ├── ProjectsSection.tsx # 3D tilt project cards grid
-│   │   ├── SkillsSection.tsx   # Staggered animated skill grid
-│   │   └── ContactSection.tsx  # Magnetic buttons + social links
-│   ├── hero/
-│   │   ├── IDCard.tsx          # The badge/ID card component
-│   │   ├── Lanyard.tsx         # SVG/CSS lanyard strap + clip
-│   │   └── IDCardContent.tsx   # Card inner content (photo, name, title, barcode)
-│   ├── three/
-│   │   ├── HeroScene.tsx       # R3F Canvas with floating shapes (background)
-│   │   ├── FloatingShapes.tsx  # Icosahedron, torus, octahedron meshes
-│   │   └── MouseTracker.tsx    # Lerped mouse position for 3D reactivity
-│   ├── effects/
-│   │   ├── CustomCursor.tsx    # Animated cursor (dot + ring)
-│   │   ├── LoadingScreen.tsx   # Intro animation on first visit
-│   │   ├── ParticleGrid.tsx    # Responsive particle/grid background
-│   │   ├── GradientBlobs.tsx   # Animated gradient blob decorations
-│   │   ├── MagneticButton.tsx  # Button that follows cursor when nearby
-│   │   └── TextReveal.tsx      # GSAP letter/word staggered text animation
-│   └── ui/
-│       ├── ThemeToggle.tsx     # Dark/light mode toggle button
-│       ├── ProjectCard.tsx     # Card with 3D tilt + hover glow
-│       ├── AchievementCard.tsx # Achievement badge/card component
-│       ├── SkillBadge.tsx      # Animated skill item
-│       ├── SectionWrapper.tsx  # Scroll-triggered section reveal
-│       ├── ScrollIndicator.tsx # Animated scroll-down prompt
-│       ├── SocialLink.tsx      # Social platform link
-│       └── PlaceholderImage.tsx# Gradient/pattern placeholder for images
-├── providers/
-│   ├── ThemeProvider.tsx        # next-themes ThemeProvider wrapper
-│   ├── SmoothScrollProvider.tsx # Lenis initialization
-│   └── CursorProvider.tsx       # Cursor state context
-├── hooks/
-│   ├── useMousePosition.ts     # Normalized mouse position hook
-│   ├── useTheme.ts             # Theme state hook (wraps next-themes)
-│   ├── useLenis.ts             # Lenis scroll instance hook
-│   ├── useMediaQuery.ts        # Responsive breakpoint hook
-│   └── useFirstVisit.ts       # Session storage check for loading screen
-├── data/
-│   └── portfolio-data.ts       # All portfolio content as typed constants
-├── lib/
-│   ├── utils.ts                # cn() helper, clamp, lerp utilities
-│   └── animations.ts           # Shared GSAP/Motion animation configs
-├── public/
-│   └── images/                 # Placeholder directory for future images
-├── tailwind.config.ts
-├── next.config.js
-├── tsconfig.json
-└── package.json
-```
+
+`visibilitychange` pauses continuous work within one second. Per-region `IntersectionObserver` pauses offscreen work and resumes idempotently. Unmount cleanup cancels RAFs, reverts/kills GSAP contexts and ScrollTriggers, disconnects all observer types, clears timers, removes listeners with stable references, pauses media, destroys Lenis, and removes registrations within one second. Async completion checks an `AbortSignal`/disposed flag. A hypothetical future WebGL adapter must also cancel its loop, handle context loss, cap DPR at 2, and dispose textures, render targets, geometry, materials, context, renderer, and canvas; it must reserve matching static dimensions and keep required text/controls outside canvas. It is not part of this implementation.
+
+Failure states are final-state-first: motion failure removes enhancement markers; Lenis failure leaves native scroll; media failure retains dimensions, factual alt-equivalent/caption/action, and a typographic project fallback; social-preview generation falls back to a provenance-complete static image; JS failure leaves all server content and links; WebGL failure architecture replaces the optional canvas in-place, though no canvas is planned.
 
 ## Components and Interfaces
 
-### Component Tree
-
-```mermaid
-graph TD
-    RootLayout --> ThemeProvider
-    ThemeProvider --> SmoothScrollProvider
-    SmoothScrollProvider --> CursorProvider
-    CursorProvider --> Page
-    
-    Page --> LoadingScreen
-    Page --> CustomCursor
-    Page --> ParticleGrid
-    Page --> GradientBlobs
-    Page --> Navbar
-    Page --> HeroSection
-    Page --> AchievementsSection
-    Page --> AboutSection
-    Page --> ProjectsSection
-    Page --> SkillsSection
-    Page --> ContactSection
-    Page --> Footer
-
-    Navbar --> ThemeToggle
-
-    HeroSection --> HeroScene
-    HeroSection --> IDCard
-    HeroSection --> ScrollIndicator
-    IDCard --> Lanyard
-    IDCard --> IDCardContent
-    HeroScene --> FloatingShapes
-    HeroScene --> MouseTracker
-    
-    AchievementsSection --> SectionWrapper
-    AchievementsSection --> AchievementCard
-
-    AboutSection --> SectionWrapper
-    AboutSection --> PlaceholderImage
-    
-    ProjectsSection --> SectionWrapper
-    ProjectsSection --> ProjectCard
-    ProjectCard --> TiltWrapper
-    
-    SkillsSection --> SectionWrapper
-    SkillsSection --> SkillBadge
-    
-    ContactSection --> SectionWrapper
-    ContactSection --> MagneticButton
-    ContactSection --> SocialLink
-```
-
-### New & Updated Component Specifications
-
-#### 1. ThemeToggle (NEW)
+### Shared and route components
 
 ```typescript
-interface ThemeToggleProps {
-  className?: string;
-}
+type TopRoute = "/" | "/work" | "/about" | "/contact";
+interface NavItem { href: TopRoute; label: string }
+interface SiteChromeProps { navItems: readonly NavItem[] }
+interface MobileMenuDialogProps { items: readonly NavItem[]; activeRoute: TopRoute }
+interface RouteTransitionShellProps { children: React.ReactNode }
+interface EditorialChapterProps { id: string; labelledBy: string; tone: "ink" | "paper" | "project" | "accent" }
+interface ProjectSummaryProps { project: PublicProjectSummary; priority?: boolean }
+interface ProjectMediaProps { asset?: ApprovedAsset; fallback: StaticMediaFallback; priority: boolean }
+interface JsonLdProps { value: PersonJsonLd | CreativeWorkJsonLd }
 ```
 
-**Behavior:**
-- Renders a button in the Navbar that toggles between dark and light mode
-- Uses `next-themes` `useTheme()` hook for state management
-- Displays a sun icon (☀️/Lucide Sun) in dark mode, moon icon (🌙/Lucide Moon) in light mode
-- Smooth rotation/morph animation on toggle (Framer Motion `animate` with `rotate` + `scale`)
-- Persists preference to `localStorage` via next-themes
-- Respects `prefers-color-scheme` as the initial default if no stored preference
-- Button has `aria-label="Toggle dark mode"` / `"Toggle light mode"` depending on current state
-- Minimum tap target 44x44px on mobile
+`Header` and `Footer` are Server Components containing all four visible top-level links. Active-route enhancement applies `aria-current` to exactly one link in each navigation set and a persistent underline-plus-marker, not color alone. Below 768 px, the header’s primary list is represented by a button-controlled `dialog`-semantics island. The trigger has an accessible name, `aria-controls`, and synchronized `aria-expanded`. Opening focuses the first enabled route control; Tab/Shift+Tab wrap; Escape and backdrop close; close returns focus unless a route link was activated, in which case the dialog closes first and destination `h1` receives focus after navigation. Body scroll lock preserves scrollbar space and is fully reverted.
 
-**Tailwind Dark Mode Strategy:**
-- `darkMode: 'class'` in `tailwind.config.ts`
-- `next-themes` adds/removes `dark` class on `<html>` element
-- All color utilities use `dark:` prefix variants (e.g., `bg-white dark:bg-slate-900`)
-- Transition on theme change: `transition-colors duration-300` on `<body>`
+`ProjectSummary` always renders title, role, summary, technologies, case-study action, and explicit external-link availability. New-context links append “(opens in a new tab)” to the accessible name and use `target="_blank" rel="noopener noreferrer"`. Missing URLs render non-link status text. Keyboard focus matches hover emphasis.
 
-#### 2. HeroSection — Hanging ID Card (REDESIGNED)
+`CaseStudyPage` renders overview, role, context, technical approach, outcome/status, technologies, and available links only where verified. NDA projects are projected through an allowlist that can expose only approved role, general capability, technology category, and limitation copy. Unsupported details are omitted; when context needs explanation, use neutral “Details are unavailable” language. A missing title falls back to the `Project case study` h1 without dropping remaining verified fields.
+
+### Accessibility and focus interfaces
 
 ```typescript
-interface HeroSectionProps {
-  personalInfo: PersonalInfo;
-  imageSrc?: string;
-}
+interface FocusDestination { selector: "h1" | "#main-content"; preventScroll?: boolean }
+interface MotionCapabilities { reduced: boolean; coarsePointer: boolean; documentVisible: boolean; initialized: boolean }
+interface StaticMediaFallback { aspectRatio: `${number}/${number}`; label: string; caption?: string; actionHref?: string }
 ```
 
-**Behavior:**
-- Full viewport height on desktop (≥1024px)
-- Background layers: ParticleGrid → GradientBlobs → HeroScene (3D shapes, subtle) → ID Card (foreground)
-- The centerpiece is a **hanging ID card/badge** that appears to dangle from a lanyard
-- On page load: card swings in with a pendulum animation (rotateZ oscillation damping to rest)
-- ScrollIndicator at bottom with continuous bounce + fade on scroll
-- On scroll down: ID card translates up and scales down, eventually fading out or sliding behind the navbar
-
-#### 3. IDCard (NEW)
-
-```typescript
-interface IDCardProps {
-  name: string;
-  title: string;
-  imageSrc?: string;
-  imageAlt: string;
-}
-```
-
-**Behavior:**
-- Styled as a physical conference badge / employee ID card
-- Rounded corners (`rounded-2xl`), subtle box shadow, solid background (surface color)
-- Dimensions: approximately 320px wide × 420px tall on desktop, scales down on mobile
-- Top edge has a notch or hole where the lanyard attaches (semi-circle cutout or clip graphic)
-- **Slight swing animation on load**: uses GSAP or Framer Motion keyframes — rotateZ oscillates ±3° → ±1.5° → ±0.5° → 0 over ~2s (damped pendulum)
-- **Scroll behavior**: GSAP ScrollTrigger pins the card briefly, then translates it upward with scale reduction (0.6x) and opacity fade as user scrolls past 50vh
-- Card casts a subtle `drop-shadow` that shifts with the swing
-- Border: 1px solid border color, or a subtle gradient border in accent color
-
-#### 4. Lanyard (NEW)
-
-```typescript
-interface LanyardProps {
-  color?: string;       // Lanyard strap color (defaults to accent)
-  clipStyle?: 'metal' | 'plastic';
-}
-```
-
-**Behavior:**
-- Visual element connecting the ID card to the top of the viewport
-- Implemented as an SVG path or CSS pseudo-elements
-- Consists of: a clip/hook at the top (metallic circle or alligator clip), a strap descending to the card's top notch
-- The strap is a subtle gradient (accent color) ribbon, ~6-8px wide
-- Strap uses a slight catenary curve (not perfectly straight) for realism
-- On card swing animation, the lanyard subtly follows with a slight delay
-- `aria-hidden="true"` — purely decorative
-- On scroll (as card shrinks/fades), lanyard fades out in sync
-
-#### 5. IDCardContent (NEW)
-
-```typescript
-interface IDCardContentProps {
-  name: string;
-  title: string;
-  imageSrc?: string;
-  imageAlt: string;
-}
-```
-
-**Layout (top to bottom):**
-1. **Photo area** — circular image (120px diameter on desktop) with 2px accent border, centered. Uses `PlaceholderImage` component with `variant: 'circle'` if no image.
-2. **Name** — bold, large text (text-xl or text-2xl), centered, primary text color
-3. **Title/Tagline** — smaller text (text-sm), muted/secondary text color, centered
-4. **Divider** — thin horizontal line or subtle gradient separator
-5. **Decorative barcode/QR element** — a stylized barcode or QR-code-like decorative graphic at the bottom. NOT functional — purely aesthetic. Could be a repeating SVG pattern or CSS-generated bars in accent-subtle color.
-
-**Theming:**
-- Card background: `surface` color
-- Text: `text-primary` / `text-secondary`
-- Barcode/decorative: `accent-subtle` or `border` color
-- Adapts to dark/light mode automatically via Tailwind dark: variants
-
-#### 6. AchievementsSection (NEW)
-
-```typescript
-interface AchievementsSectionProps {
-  achievements: Achievement[];
-}
-```
-
-**Behavior:**
-- Positioned as the FIRST section after the hero (before About)
-- Section heading: "Achievements & Awards" with TextReveal word-mode animation
-- Displays achievements in a responsive grid: 2 columns on mobile, 3-4 on desktop
-- Each achievement rendered as an `AchievementCard`
-- Staggered entrance animation when section scrolls into view (100ms stagger per card)
-- Cards alternate between a subtle accent-tinted background and neutral surface for visual variety
-
-#### 7. AchievementCard (NEW)
-
-```typescript
-interface AchievementCardProps {
-  icon: string;         // Lucide icon name
-  title: string;        // e.g., "3rd Place - HackTheKitty"
-  description: string;  // e.g., "International Hackathon (129 submissions, 118 teams, 417 participants)"
-  index: number;        // For stagger delay
-}
-```
-
-**Behavior:**
-- Card with `surface` background, rounded corners, subtle border
-- Layout: icon (left or top) + title (bold) + description (muted text)
-- Icon displayed in accent color, 32-40px size
-- On hover: slight elevation increase (shadow), border becomes accent color
-- On hover: icon does a subtle bounce or pulse animation
-- Keyboard focus shows same elevated/accent-border state (no motion for a11y)
-- Cards animate in via Framer Motion with staggered `y: 20 → 0` + `opacity: 0 → 1`
-
-### Retained Component Specifications (Updated for Theme)
-
-#### 8. CustomCursor
-
-```typescript
-interface CursorState {
-  x: number;
-  y: number;
-  isHovering: boolean;
-  hoverType: 'default' | 'link' | 'project' | 'button' | 'text';
-}
-```
-
-**Behavior:**
-- Two elements: small dot (8px) + larger ring (40px), both follow mouse with different lerp speeds
-- Dot follows instantly, ring trails with 0.15 delay (spring animation)
-- On hover over interactive elements: ring expands to 60px, dot scales down, ring gets accent color border
-- On hover over text: transforms into a text-select bar shape
-- Hidden on mobile (< 768px) — uses native cursor instead
-- Uses `mix-blend-mode: difference` for visibility on any background
-- Colors adapt to theme: dot uses accent color in both modes
-
-#### 9. HeroScene (3D Floating Shapes — Background)
-
-```typescript
-interface HeroSceneProps {
-  mousePosition: { x: number; y: number };
-}
-```
-
-**Behavior:**
-- React Three Fiber `<Canvas>` with transparent background, rendered BEHIND the ID card
-- 4-6 wireframe geometric shapes floating with sinusoidal motion
-- Shapes rotate continuously; mouse position adds rotational offset
-- Shapes use accent color (indigo) with varying opacities (0.1-0.3) for subtlety
-- In light mode: shapes use slightly darker wireframe. In dark mode: lighter wireframe
-- Fallback: if WebGL unavailable, hide Canvas entirely (gradient background remains)
-
-#### 10. TextReveal (unchanged behavior)
-
-```typescript
-interface TextRevealProps {
-  text: string;
-  tag: 'h1' | 'h2' | 'h3' | 'p' | 'span';
-  mode: 'letter' | 'word' | 'line';
-  staggerDelay: number;
-  duration: number;
-  triggerOnScroll?: boolean;
-  className?: string;
-}
-```
-
-#### 11. ParticleGrid (theme-aware)
-
-- In dark mode: light-colored particles (white/gray, low opacity)
-- In light mode: dark-colored particles (slate/navy, low opacity)
-- Behavior otherwise unchanged
-
-#### 12. GradientBlobs (theme-aware)
-
-- Dark mode: indigo + slate-blue blobs at 10-15% opacity
-- Light mode: indigo + sky-blue blobs at 5-10% opacity
-- Slower animation, more subtle — no electric neon colors
-- `pointer-events: none`, `aria-hidden: true`
-
-#### 13. MagneticButton, LoadingScreen, ProjectCard, SkillBadge (unchanged core behavior)
-
-These components retain their existing behavior but update colors via Tailwind dark: variants. No structural changes needed — all colors reference theme tokens.
-
-#### 14. Navbar (UPDATED)
-
-```typescript
-interface NavbarState {
-  isMobileMenuOpen: boolean;
-  activeSection: string;
-  isScrolled: boolean;
-}
-```
-
-**Updates:**
-- Now includes `ThemeToggle` button in the right side of the navbar (before hamburger on mobile)
-- Active link underline uses accent color (indigo) instead of cyan
-- Backdrop blur in both modes: `bg-white/80 dark:bg-slate-900/80 backdrop-blur-md`
-- Mobile menu background: `bg-white dark:bg-slate-900` (solid for readability)
-
-### Scroll Reveal Flow (Section Order)
-
-The scroll order after the hero ID card fades away:
-
-1. **Achievements & Awards** — first impression of accomplishments
-2. **About** — biography, key facts, personal context
-3. **Projects** — technical work showcase
-4. **Skills** — technology proficiency
-5. **Contact** — call to action
-
-Each section reveals with scroll-triggered GSAP animations:
-- Section headings: word-by-word reveal (80ms stagger)
-- Section content: fade-in + slide-up with parallax offset (500-700ms)
-- Grid items (achievements, projects, skills): staggered entrance (80-100ms per item)
-
-### Animation Strategy
-
-| Element | Trigger | Animation | Duration | Technology |
-|---------|---------|-----------|----------|-----------|
-| Loading screen | First visit | Initials typewriter → split reveal | 2.5s | Framer Motion |
-| ID Card swing | After loading | Pendulum oscillation (damped) | 2s | GSAP/Framer |
-| ID Card on scroll | Scroll past 50vh | Translate up + scale(0.6) + fade | Scroll-linked | GSAP ScrollTrigger |
-| Lanyard | With card | Follows card movement, fades | Sync with card | CSS/GSAP |
-| Hero 3D shapes | Continuous | Sinusoidal float + mouse rotation | Infinite | R3F |
-| Section headings | 80% in viewport | Word-by-word reveal | 800ms | GSAP ScrollTrigger |
-| Section content | 25% in viewport | Fade-in + slide-up | 500-700ms | GSAP ScrollTrigger |
-| Achievement cards | Parent visible | Staggered rise-in (y+opacity) | 400ms, 100ms stagger | Framer Motion |
-| Skill badges | Parent visible | Staggered pop-in (scale+rotate) | 300ms, 80ms stagger | Framer Motion |
-| Project cards | Parent visible | Staggered rise-in | 400ms, 100ms stagger | Framer Motion |
-| Project card hover | Pointer enter | 3D tilt + glow + scale(1.02) | 200ms | react-tilt + CSS |
-| Magnetic buttons | Cursor in radius | Spring translate toward cursor | Spring physics | Framer Motion |
-| Gradient blobs | Continuous | Scale + translate orbit | 20-40s cycle | CSS keyframes |
-| Particle grid | Scroll + mouse | Parallax shift + cursor interaction | 60fps | Canvas RAF |
-| Theme toggle | Click | Icon rotation + scale bounce | 300ms | Framer Motion |
-| Cursor ring | Pointer move | Spring follow + morph on hover | 150ms spring | Framer Motion |
-| Scroll indicator | Page load | Bounce + fade out on scroll | 1.5s loop | CSS + Framer |
-
-### Design Decisions
-
-1. **Professional color palette**: Moved away from electric cyan/purple/pink to a warm indigo accent on deep navy (dark) / clean white (light). This reads as modern-yet-professional — suitable for recruiter/employer audiences while still being visually interesting.
-
-2. **Dark mode toggle with next-themes**: Uses Tailwind's `class` strategy so all components simply add `dark:` variants. `next-themes` handles localStorage persistence, system preference detection, and prevents hydration flash. The toggle in the navbar is always accessible.
-
-3. **Hanging ID Card hero**: Creates a unique, memorable first impression without being unprofessional. The conference-badge metaphor communicates "developer" and "professional" simultaneously. The swing animation adds personality, and the scroll-away transition keeps the flow smooth.
-
-4. **Achievements before About**: Placing achievements first capitalizes on the "just scrolled past the cool ID card" moment to immediately show credibility (hackathon wins, academic honors) before diving into the personal story.
-
-5. **GSAP + Framer Motion coexistence**: Framer handles React component animations (enter/exit, gestures, layout). GSAP handles scroll-triggered timeline animations, text splits, and the ID card scroll behavior. No conflicts.
-
-6. **Performance budget**: 3D scene limited to wireframe materials (no textures), max 6 geometries. ParticleGrid uses canvas (not DOM particles). All heavy effects are client-only with dynamic imports.
-
-7. **Placeholder-first images**: `PlaceholderImage` component ensures the site looks complete even without final photography.
-
-8. **Progressive enhancement**: Site is fully functional without JS. Animations, 3D, cursor, and theme toggle layer on after hydration. `prefers-reduced-motion` disables all animations.
-
-9. **Mobile considerations**: CustomCursor hidden on touch. 3D scene uses lower resolution. Particle density reduced. Magnetic buttons disabled. Tilt effects disabled. ID card swing animation shorter/simpler.
+The skip link is the first focusable control and targets `<main id="main-content" tabIndex={-1}>`. Every route instance has exactly one h1; chapter and region hierarchy does not skip levels. Split visual text retains one unsplit accessible phrase and makes fragments `aria-hidden`. Sticky chrome uses `scroll-padding-top`; modal content uses focus containment and background inertness. Text, non-text contrast, 200%/400% zoom, text spacing, touch, keyboard, mouse, and stylus equivalence are acceptance concerns, not visual polish tasks.
 
 ## Data Models
 
-### Portfolio Data Schema
-
-All portfolio content is defined in a single typed data module (`data/portfolio-data.ts`).
+The redesign introduces a sanitized content domain rather than exporting the legacy `PersonalInfo` directly. Migration reads `data/portfolio-data.ts`, copies supported values, records evidence, and deliberately drops `phone` and `dateOfBirth` from all public projections. Public selectors accept an intended surface and require verification plus any necessary approval.
 
 ```typescript
-// data/portfolio-data.ts
-
-export interface PersonalInfo {
-  fullName: string;
-  location: string;
-  phone: string;
-  email: string;
-  linkedIn: string;
-  github: string;
-  dateOfBirth: string;
-  tagline: string;            // Max 100 characters
-  bio: string;                // 50-200 words
+type PublicSurface = "page" | "metadata" | "jsonld" | "sitemap" | "social-preview";
+type VerificationState = "verified" | "approval-required" | "unverified";
+interface EvidenceRef { source: string; verifiedAt: string; note?: string }
+interface ContentValue<T> { value: T; verification: VerificationState; evidence: readonly EvidenceRef[]; sensitive: boolean }
+interface PortfolioContent {
+  person: PersonRecord;
+  projects: readonly ProjectRecord[];
+  education: readonly EducationRecord[];
+  achievements: readonly AchievementRecord[];
+  certifications: readonly CertificationRecord[];
+  skillGroups: readonly SkillGroup[];
+  approvals: readonly PublicationApproval[];
 }
-
-export interface Education {
-  institution: string;
-  degree: string;
-  period: string;
-  highlights: string[];
+interface PersonRecord {
+  name: ContentValue<string>; positioning: ContentValue<string>; biography: ContentValue<string>;
+  location: ContentValue<string>; portraitAssetId: "justin-profile";
+  email: ContentValue<string>; github: ContentValue<`https://${string}`>; linkedin: ContentValue<`https://${string}`>;
 }
-
-export interface Achievement {
-  icon: string;               // Lucide icon name (e.g., "trophy", "award", "star")
-  title: string;              // Short title (e.g., "3rd Place - HackTheKitty")
-  description: string;        // Brief context (e.g., "International Hackathon...")
-  category: 'competition' | 'academic' | 'leadership' | 'award';
-}
-
-export interface Project {
-  title: string;
-  description: string;        // Max 150 characters
-  role: string;
-  technologies: string[];
-  sourceUrl: string;
-  demoUrl?: string;
-}
-
-export interface SkillCategory {
-  name: string;
-  skills: Skill[];
-}
-
-export interface Skill {
-  name: string;
-  iconKey: string;            // Maps to icon component
-}
-
-export interface Certification {
-  title: string;
-  provider: string;
-  hours: number;
-}
-
-export interface KeyFact {
-  label: string;
-  value: string;
-  icon: string;
-}
-
-export interface SocialLinkData {
-  platform: string;
-  url: string;
-  iconKey: string;
-  isEmail: boolean;
-}
-
-export interface ThemeConfig {
-  defaultMode: 'dark' | 'light' | 'system';
-  storageKey: string;
-  transitionDuration: number; // ms for theme transition
-}
-
-export interface PortfolioData {
-  personal: PersonalInfo;
-  education: Education[];
-  achievements: Achievement[];
-  projects: Project[];
-  skillCategories: SkillCategory[];
-  certifications: Certification[];
-  keyFacts: KeyFact[];
-  socialLinks: SocialLinkData[];
-  themeConfig: ThemeConfig;
+interface ProjectRecord {
+  id: string; slug: string; publicationStatus: "published" | "unpublished"; nda: boolean;
+  title?: ContentValue<string>; role: ContentValue<string>; summary: ContentValue<string>;
+  overview: ContentValue<string>; context?: ContentValue<string>; approach?: ContentValue<string>;
+  outcomeOrStatus?: ContentValue<string>; technologies: readonly ContentValue<string>[];
+  technologyCategory?: ContentValue<string>; ndaLimitation?: ContentValue<string>;
+  sourceUrl?: ContentValue<`https://${string}`>; liveUrl?: ContentValue<`https://${string}`>;
+  mediaAssetIds: readonly string[]; projectField: "clay" | "moss" | "slate";
 }
 ```
 
-### Data Population
+Stable slugs are explicit records, unique after Unicode normalization and case folding, and never derived at request time. Published order is explicit: Meowderer, Sandyfeet Reserve, NDA-safe entry. The source URL in legacy data is not assumed to be a project repository merely because it points to Justin’s GitHub profile; migration must label it according to what is actually verified.
+
+### Publication approval
+
+Concrete path: `data/governance/publication-approvals.json`; schema: `schemas/publication-approval.schema.json`.
 
 ```typescript
-export const portfolioData: PortfolioData = {
-  personal: {
-    fullName: "Justin O. Del Rosario",
-    location: "Olongapo City, Zambales, Philippines",
-    phone: "0926 116 2058",
-    email: "justin.delrosario.dev@gmail.com",
-    linkedIn: "https://www.linkedin.com/in/justin-del-rosario-103a17427/",
-    github: "https://github.com/JustDev9",
-    dateOfBirth: "October 10, 2005",
-    tagline: "Full Stack Developer | Building Software That Entertains & Helps People",
-    bio: "..." // 50-200 word biography
-  },
-  education: [
-    {
-      institution: "Gordon College",
-      degree: "BSIT",
-      period: "2023–Expected July 2027",
-      highlights: ["GPA: 1.3", "Dean's Lister"]
-    },
-    {
-      institution: "Columban College Asinan Campus",
-      degree: "TVL ICT",
-      period: "2022–2023",
-      highlights: ["Valedictorian", "Top 1 TVL Strand", "Merit Awardee"]
-    }
-  ],
-  achievements: [
-    {
-      icon: "trophy",
-      title: "3rd Place - HackTheKitty International Hackathon",
-      description: "129 submissions, 118 teams, 417 participants worldwide",
-      category: "competition"
-    },
-    {
-      icon: "graduation-cap",
-      title: "Dean's Lister",
-      description: "GPA: 1.3 — Gordon College BSIT",
-      category: "academic"
-    },
-    {
-      icon: "award",
-      title: "Valedictorian",
-      description: "Senior High School — Columban College Asinan Campus",
-      category: "academic"
-    },
-    {
-      icon: "star",
-      title: "Top 1 TVL Strand",
-      description: "Highest ranking in TVL-ICT track",
-      category: "academic"
-    },
-    {
-      icon: "medal",
-      title: "Merit Awardee",
-      description: "Academic excellence recognition",
-      category: "award"
-    },
-    {
-      icon: "video",
-      title: "Video Editing Award",
-      description: "Creative media production recognition",
-      category: "award"
-    },
-    {
-      icon: "newspaper",
-      title: "Division & Regional School Press Conference",
-      description: "Representative for journalism and media",
-      category: "leadership"
-    },
-    {
-      icon: "users",
-      title: "ELITES 2nd & 3rd Year Representative",
-      description: "Student leadership organization representative",
-      category: "leadership"
-    }
-  ],
-  projects: [
-    {
-      title: "Meowderer",
-      description: "HackTheKitty Hackathon 3rd place entry - a web application built as a PWA",
-      role: "Frontend Developer",
-      technologies: ["React", "Next.js", "Supabase", "PWA"],
-      sourceUrl: "https://github.com/JustDev9",
-      demoUrl: "https://meowderer.vercel.app/home"
-    },
-    {
-      title: "Sandyfeet Reserve",
-      description: "Full stack camp reservation and event booking system — capstone project",
-      role: "Full Stack Developer",
-      technologies: ["PHP", "MySQL", "HTML", "CSS", "JavaScript"],
-      sourceUrl: "https://github.com/JustDev9"
-    },
-    {
-      title: "Confidential NDA Project",
-      description: "Software development project under non-disclosure agreement",
-      role: "Software Developer",
-      technologies: ["NDA"],
-      sourceUrl: "https://github.com/JustDev9"
-    }
-  ],
-  skillCategories: [
-    {
-      name: "Languages",
-      skills: [
-        { name: "JavaScript", iconKey: "javascript" },
-        { name: "TypeScript", iconKey: "typescript" },
-        { name: "Java", iconKey: "java" },
-        { name: "Python", iconKey: "python" },
-        { name: "PHP", iconKey: "php" },
-        { name: "C", iconKey: "c" },
-        { name: "HTML", iconKey: "html" },
-        { name: "CSS", iconKey: "css" },
-        { name: "SQL", iconKey: "sql" }
-      ]
-    },
-    {
-      name: "Frameworks & Libraries",
-      skills: [
-        { name: "React", iconKey: "react" },
-        { name: "Next.js", iconKey: "nextjs" },
-        { name: "Vue.js", iconKey: "vuejs" }
-      ]
-    },
-    {
-      name: "Tools & Platforms",
-      skills: [
-        { name: "Git", iconKey: "git" },
-        { name: "GitHub", iconKey: "github" },
-        { name: "VS Code", iconKey: "vscode" },
-        { name: "Figma", iconKey: "figma" },
-        { name: "Supabase", iconKey: "supabase" },
-        { name: "MySQL", iconKey: "mysql" }
-      ]
-    }
-  ],
-  certifications: [
-    { title: "CCNA: Introduction to Networks", provider: "Cisco", hours: 70 },
-    { title: "Networking Devices and Initial Configuration", provider: "Cisco", hours: 22 },
-    { title: "Endpoint Security", provider: "Cisco", hours: 27 },
-    { title: "Computer Hardware Basics", provider: "Cisco", hours: 6 },
-    { title: "UI/UX Design with Figma", provider: "Udemy", hours: 16.5 }
-  ],
-  keyFacts: [
-    { label: "Location", value: "Olongapo City, Philippines", icon: "map-pin" },
-    { label: "Education", value: "BSIT @ Gordon College", icon: "graduation-cap" },
-    { label: "Focus", value: "Full Stack Web Development", icon: "code" },
-    { label: "Achievement", value: "3rd Place - HackTheKitty Intl.", icon: "trophy" }
-  ],
-  socialLinks: [
-    { platform: "GitHub", url: "https://github.com/JustDev9", iconKey: "github", isEmail: false },
-    { platform: "LinkedIn", url: "https://www.linkedin.com/in/justin-del-rosario-103a17427/", iconKey: "linkedin", isEmail: false },
-    { platform: "Email", url: "mailto:justin.delrosario.dev@gmail.com", iconKey: "mail", isEmail: true }
-  ],
-  themeConfig: {
-    defaultMode: "system",
-    storageKey: "portfolio-theme",
-    transitionDuration: 300
-  }
-};
+interface PublicationApproval {
+  id: string;
+  contentKey: string;
+  valueDigest: `sha256:${string}`;
+  approvedSurfaces: readonly PublicSurface[];
+  approver: string;
+  approvedAt: string; // ISO 8601
+  expiresAt?: string;
+  status: "approved" | "revoked";
+  note?: string;
+}
 ```
 
-### Theme Configuration
+Approval binds the exact value digest to explicit surfaces; page approval does not imply metadata approval. Revoked, expired, mismatched, or absent approval fails closed. The current phone and DOB have no approval and are intentionally absent from public DTOs, generated client data, metadata, JSON-LD, previews, sitemap, and reports.
+
+### Media and provenance
+
+Concrete manifest path: `data/manifests/asset-manifest.json`; schema: `schemas/asset-manifest.schema.json`. Production imports are resolved by `assetId`, never arbitrary paths.
 
 ```typescript
-// tailwind.config.ts
-import type { Config } from 'tailwindcss';
-
-const config: Config = {
-  darkMode: 'class',
-  content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}'],
-  theme: {
-    extend: {
-      colors: {
-        background: {
-          DEFAULT: '#ffffff',          // Light mode
-          dark: '#0f172a',            // Dark mode (deep navy/slate-900)
-        },
-        surface: {
-          DEFAULT: '#f8fafc',          // Light mode (slate-50)
-          dark: '#1e293b',            // Dark mode (slate-800)
-        },
-        'surface-alt': {
-          DEFAULT: '#f1f5f9',          // Light mode (slate-100)
-          dark: '#334155',            // Dark mode (slate-700)
-        },
-        accent: {
-          DEFAULT: '#4f46e5',          // Light mode (indigo-600)
-          dark: '#6366f1',            // Dark mode (indigo-500)
-          hover: '#4338ca',           // Light hover (indigo-700)
-          'hover-dark': '#818cf8',    // Dark hover (indigo-400)
-          subtle: 'rgba(79,70,229,0.08)',
-          'subtle-dark': 'rgba(99,102,241,0.1)',
-        },
-        text: {
-          primary: {
-            DEFAULT: '#0f172a',        // Light mode (slate-900)
-            dark: '#f8fafc',          // Dark mode (slate-50)
-          },
-          secondary: {
-            DEFAULT: '#64748b',        // Light mode (slate-500)
-            dark: '#94a3b8',          // Dark mode (slate-400)
-          },
-          tertiary: {
-            DEFAULT: '#94a3b8',        // Light mode (slate-400)
-            dark: '#64748b',          // Dark mode (slate-500)
-          },
-        },
-        border: {
-          DEFAULT: '#e2e8f0',          // Light mode (slate-200)
-          dark: '#334155',            // Dark mode (slate-700)
-        },
-      },
-      fontFamily: {
-        heading: ['Space Grotesk', 'sans-serif'],
-        body: ['Inter', 'sans-serif'],
-        mono: ['JetBrains Mono', 'monospace'],
-      },
-      keyframes: {
-        swing: {
-          '0%': { transform: 'rotateZ(3deg)' },
-          '20%': { transform: 'rotateZ(-2deg)' },
-          '40%': { transform: 'rotateZ(1.5deg)' },
-          '60%': { transform: 'rotateZ(-1deg)' },
-          '80%': { transform: 'rotateZ(0.5deg)' },
-          '100%': { transform: 'rotateZ(0deg)' },
-        },
-      },
-      animation: {
-        swing: 'swing 2s ease-out forwards',
-      },
-    },
-  },
-  plugins: [],
-};
-
-export default config;
+type Provenance =
+  | { type: "owner-supplied"; publicationApprovalId: string }
+  | { type: "external"; sourceUrl: string; creator: string; licenseName: string; licenseUrl: string; retrievedAt: string; attributionText: string; attributionPlacement: string; modified: boolean; modificationDescription?: string }
+  | { type: "generated"; tool: string; modelVersion?: string; generatedAt: string; project: string; placement: string; promptRecord: string; humanReview: "passed" | "pending"; nonPersonAndNoUnsupportedOutcome: true }
+  | { type: "authored"; creator: string; createdAt: string; project: string; placement: string; sourceFilePath: string };
+interface AssetManifestEntry {
+  assetId: string; repositoryPath: string; mediaCategory: "image" | "video" | "canvas-poster" | "social-preview";
+  intendedSurfaces: readonly string[]; publicationStatus: "approved" | "excluded";
+  alt: { classification: "informative" | "decorative"; text: string };
+  width: number; height: number; responsiveVariants?: readonly { path: string; width: number }[];
+  provenance: Provenance;
+}
 ```
+
+`justin-profile` points only to `public/images/profile.jpg`, is owner-supplied, and references scoped approval without asserting unsupported copyright ownership. Its factual alt text is ≤150 characters. Every depiction selector for Justin hard-codes that asset ID. Missing/incomplete entries are excluded at build time; missing informative alt may render for review but forces the completion criterion to fail. Images ≤640 CSS px select a variant ≤1280 intrinsic px when available. Below-fold media uses native lazy loading plus an optional prefetch observer with a two-viewport root margin; priority is limited to likely LCP media.
+
+### Verification manifest and reports
+
+Concrete manifest path: `verification/verification-manifest.json`; schema: `schemas/verification-manifest.schema.json`. Criterion IDs are `R{requirement}.{criterion}` and must cover the requirements document exactly once.
+
+```typescript
+type VerificationType = "unit" | "property" | "component" | "route" | "accessibility" | "visual" | "performance" | "schema" | "content" | "provenance" | "manual";
+interface VerificationManifestEntry {
+  criterionId: `R${number}.${number}`; type: VerificationType; checkId: string;
+  command?: string; baseline?: string; routes: readonly string[]; viewports: readonly string[];
+  motionModes: readonly ("full" | "reduced" | "static")[]; expected: string;
+  artifactPath: string; latestStatus: "not-run" | "passing" | "failing";
+  reviewedRevision?: string;
+}
+interface AcceptanceReport {
+  schemaVersion: string; timestamp: string; sourceRevision: string; environmentId: string;
+  commandVersions: Record<string, string>; commandResults: readonly CommandResult[];
+  criterionStatuses: Record<string, "passing" | "failing">;
+  coverage: { routes: string[]; viewports: string[]; motionModes: string[] };
+  accessibility: ResultSummary; visual: ResultSummary; performance: ResultSummary;
+  metadata: ResultSummary; contentIntegrity: ResultSummary; assetProvenance: ResultSummary;
+}
+```
+
+Artifacts are immutable and revision-bound at `verification/reports/<source-revision>/<timestamp>/acceptance-report.json` and `.md`, with subordinate Playwright, axe, visual-diff, Lighthouse, metadata, content, and provenance artifacts in the same directory. `<timestamp>` is filesystem-safe UTC (`YYYYMMDDTHHmmssZ`) while the report stores full ISO 8601. Reports are accepted only when their revision equals the source under review and all schema-covered criteria pass in that same execution.
 
 ## Correctness Properties
 
-*A property is a characteristic or behavior that should hold true across all valid executions of a system — essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
+*A property is a characteristic or behavior that should hold true across all valid executions of a system-essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
 
-### Property 1: Portfolio text content constraints
+The redundancy review consolidated overlapping prework results before formulation: route membership, slug stability, and sitemap membership share one route-graph oracle; all verified-only claim rules share one public-projection oracle; provenance subtype requirements share one discriminated-union validator; motion limits and ownership share one registry invariant; completion conditions share one gate truth table. Browser timing, visual layout, accessibility-engine, and external performance behaviors are intentionally not restated as properties and remain example/integration checks. Each property below provides unique validation value.
 
-*For any* valid `PortfolioData` object, the tagline field SHALL be at most 100 characters, the biography field SHALL contain between 50 and 200 words (whitespace-separated), and every image alt text string SHALL be between 1 and 150 characters inclusive.
+### Property 1: Published content produces one stable route graph
 
-**Validates: Requirements 1.2, 3.1, 9.2**
+For all valid content models, the generated public route set contains exactly `/`, `/work`, `/about`, `/contact`, and one case-study route for each and only each published project; project slugs are normalized-unique and unchanged across repeated generation from equivalent content.
 
-### Property 2: Navigation links map to sections
+**Validates: Requirements 1.1, 1.3, 12.9, 12.10**
 
-*For any* valid set of section IDs defined in the portfolio configuration (including the new Achievements section), the navigation link generator SHALL produce exactly one link per section ID, and every generated link SHALL correspond to a defined section.
+### Property 2: Active navigation is singular and route-correct
 
-**Validates: Requirements 2.2**
+For all public route paths, exactly one top-level navigation item is current: the identical top-level item for `/`, `/work`, `/about`, or `/contact`, and the Work item for every `/work/[slug]` path.
 
-### Property 3: Key facts structural validity
+**Validates: Requirements 1.7, 1.8**
 
-*For any* valid portfolio configuration, the key facts array SHALL contain at least 3 items, and each item SHALL have a non-empty label string and a non-empty value string.
+### Property 3: Required work ordering survives publication filtering
 
-**Validates: Requirements 3.3**
+For all valid content models containing the three required published projects, the Home Selected Work and Work Index projections contain Meowderer, Sandyfeet Reserve, and the NDA-safe entry in that order, and the Home projection places all three before About Preview.
 
-### Property 4: Project data validity
+**Validates: Requirements 2.6, 3.1**
 
-*For any* valid portfolio configuration, the projects array SHALL contain between 3 and 12 projects inclusive, each project SHALL have a non-empty title, a description of at most 150 characters, a non-empty technologies array, and a non-empty sourceUrl.
+### Property 4: Public content projection is fail-closed and fact-preserving
 
-**Validates: Requirements 4.1, 4.2, 4.4**
+For all content values and public surfaces, a projected claim exists only when its exact value is verified or has a valid surface-specific approval; structured names, dates, roles, institutions, awards, technologies, links, confidentiality constraints, skills, and evidence preserve their source values without inferred additions.
 
-### Property 5: Skill data validity
+**Validates: Requirements 2.7, 2.8, 3.4, 4.3, 5.8, 12.1, 12.2, 12.3**
 
-*For any* valid portfolio configuration, there SHALL be at least 2 skill categories each with a non-empty name, and each category SHALL contain at least 2 skills where every skill has a non-empty name and a non-empty iconKey.
+### Property 5: Published project projections are complete without fabrication
 
-**Validates: Requirements 5.1, 5.2**
+For all published non-NDA project records, summary and case-study projections preserve every verified required field, render explicit availability for optional links, omit unsupported optional claims, and never synthesize absent values.
 
-### Property 6: Social link href generation
+**Validates: Requirements 3.2, 3.3, 3.10**
 
-*For any* social link entry, if `isEmail` is true then the generated href SHALL start with `mailto:` followed by a non-empty email string; if `isEmail` is false then the generated href SHALL be a valid URL starting with `https://`. The social links array SHALL include at least entries for GitHub and LinkedIn platforms. All generated links SHALL have a non-empty platform name.
+### Property 6: NDA projection is an allowlist
 
-**Validates: Requirements 6.1, 6.2, 6.5**
+For all NDA project records, regardless of additional stored fields, the public projection contains only publication-approved role, general capability, technology category, and NDA-limitation values.
 
-### Property 7: Portfolio data serialization round-trip
+**Validates: Requirements 3.5**
 
-*For any* valid `PortfolioData` object (including achievements and themeConfig), serializing to JSON via `JSON.stringify` and deserializing via `JSON.parse` SHALL produce an object deeply equal to the original.
+### Property 7: External links are truthful and isolated
 
-**Validates: Requirements 4.1, 5.1, 3.3**
+For all rendered project and social actions, a link exists only for a verified absolute HTTPS URL or verified `mailto:` value; every action opening a new context identifies that behavior and includes opener isolation, while absent destinations render unavailable state rather than a fabricated URL.
 
-### Property 8: Achievement data validity
+**Validates: Requirements 3.9, 3.10, 12.15**
 
-*For any* valid portfolio configuration, the achievements array SHALL contain at least 1 achievement, and each achievement SHALL have a non-empty icon string, a non-empty title string, a non-empty description string, and a category value that is one of 'competition', 'academic', 'leadership', or 'award'.
+### Property 8: Credential and skill structures preserve membership
 
-**Validates: Requirements 3.3**
+For all valid verified education, certification, and skill collections, public projections preserve each required field and assign every skill to exactly its source category among languages, frameworks/libraries, and tools/platforms, without loss or duplication.
 
-### Property 9: Theme configuration validity
+**Validates: Requirements 4.2, 4.4, 4.5**
 
-*For any* valid `ThemeConfig` object, the `defaultMode` SHALL be one of 'dark', 'light', or 'system'; the `storageKey` SHALL be a non-empty string; and the `transitionDuration` SHALL be a non-negative number.
+### Property 9: Sensitive values require exact-surface approval
 
-**Validates: Requirements 7.1**
+For all sensitive values and combinations of approval states, no page, metadata, JSON-LD, sitemap, social-preview, crawler, client manifest, or generated preview projection contains the value unless a current approval matches the exact value digest and requested surface.
+
+**Validates: Requirements 4.8, 4.9, 12.16**
+
+### Property 10: Justin has one approved visual identity source
+
+For all rendered media graphs, every asset intended to depict Justin resolves to `justin-profile` at `public/images/profile.jpg`; when it conveys identity, its factual alternative text is nonempty and no longer than 150 characters.
+
+**Validates: Requirements 4.6, 4.7, 6.1**
+
+### Property 11: Asset provenance validates by subtype
+
+For all asset manifest entries, the common fields are present and `assetId` is unique, and the selected provenance subtype contains every subtype-specific field: approval reference for owner-supplied, source/license/attribution for external, tool/prompt/review/non-person declaration for generated, or creator/date/source for authored.
+
+**Validates: Requirements 6.2, 6.3, 6.4, 6.5, 6.7**
+
+### Property 12: Media selection is provenance-complete and accessible
+
+For all project/media candidate sets, production selection returns only approved, manifest-complete assets or a documented static fallback; informative assets carry purpose-aware text, decorative assets carry an empty alternative and no accessibility-tree semantics, generated media remains eligible when complete, and incomplete assets are excluded.
+
+**Validates: Requirements 6.6, 6.8, 6.10, 6.12, 6.14**
+
+### Property 13: Responsive media selection respects size and geometry budgets
+
+For all rendered image widths no greater than 640 CSS pixels and available responsive variants, the selected source is no wider than 1280 intrinsic pixels unless no variant exists; every selected image, video, canvas poster, or static fallback has reserved dimensions or aspect ratio.
+
+**Validates: Requirements 6.13, 11.6**
+
+### Property 14: Motion definitions obey bounds and single ownership
+
+For all registered animations, directly related stagger delays are 40–90 ms in reading order, project-media scale is at most 1.02, parallax displacement is at most 5 percent, each target/property/transition tuple has exactly one owner, and continuous animation targets only transform or opacity rather than layout properties.
+
+**Validates: Requirements 7.4, 7.6, 7.7, 7.8, 11.11**
+
+### Property 15: Resource lifecycle is idempotent and leak-free
+
+For all finite sequences of registration, pause, resume, visibility, intersection, and disposal events, each resource is active at most once, repeated resume does not duplicate it, and route disposal invokes every registered cleanup exactly once and returns registry counts to zero.
+
+**Validates: Requirements 7.12, 7.13**
+
+### Property 16: Interactive target geometry meets the minimum
+
+For all rendered interactive controls in the supported route and viewport matrix, each target measures at least 44 by 44 CSS pixels or has a recorded adjacent equivalent target providing the same action.
+
+**Validates: Requirements 9.6**
+
+### Property 17: Route documents preserve semantic naming
+
+For all public route documents, there is exactly one h1, heading levels do not skip within a content region, and any visually split phrase exposes one unchanged accessible phrase in source reading order.
+
+**Validates: Requirements 10.2, 10.3, 10.10**
+
+### Property 18: Metadata is complete, unique, and self-consistent
+
+For all generated public route graphs, each route has nonempty and globally unique title and description values, exactly one absolute HTTPS self-canonical, and social metadata whose title, description, canonical, and approved media agree with that route.
+
+**Validates: Requirements 12.4, 12.5, 12.6, 12.7, 12.8**
+
+### Property 19: Structured data contains only verified route facts
+
+For all valid person and published-project records, generated Person and CreativeWork JSON-LD validates against the intended schema, contains only public verified values, and uses exactly the route’s canonical URL for every internal route reference.
+
+**Validates: Requirements 12.12, 12.13, 12.14**
+
+### Property 20: Verification manifest is an exact requirements partition
+
+For all requirements documents and verification manifests, validation succeeds only when every numbered criterion maps exactly once and every entry includes its verification type, check ID, command or baseline, routes, viewports, motion modes, expected result, artifact path, and status.
+
+**Validates: Requirements 13.1, 13.2, 13.3**
+
+### Property 21: Pipeline matrices cover every required dimension
+
+For all generated public route sets, the acceptance plan includes the required top-level routes and representative case study across desktop/mobile accessibility, full/reduced visual modes, widths 320/768/1280/2560, and defined 200/400 percent zoom scenarios.
+
+**Validates: Requirements 13.12, 13.13, 13.14**
+
+### Property 22: Integrity validators fail on every missing or forbidden item
+
+For all rendered asset/content/metadata graphs, provenance validation fails if any rendered asset lacks complete provenance, required-content validation fails if any required verified record or profile image is absent, and content validation fails if any unapproved sensitive value or unsupported person, metric, testimonial, client, award, or project claim appears.
+
+**Validates: Requirements 13.16, 13.17, 13.18, 13.19**
+
+### Property 23: Acceptance reports are complete and revision-bound
+
+For all successful pipeline executions, the JSON and Markdown reports identify the same ISO timestamp, source revision, environment, command versions/results, criterion statuses, route/viewport/motion coverage, and required result categories, and are accepted only for that exact source revision.
+
+**Validates: Requirements 13.20, 13.21**
+
+### Property 24: Completion is a strict conjunction
+
+For all combinations of command results, evidence mappings, manual artifacts, manifest validity, criterion statuses, report validity, and source revisions, the Completion Gate returns complete if and only if every command succeeds, every criterion has executable or approved-baseline evidence, every manual item has a dated passing review, the manifest is schema-valid, all statuses pass, and the matching revision-bound report passes.
+
+**Validates: Requirements 13.5, 13.6, 13.7, 13.22, 13.23**
 
 ## Error Handling
 
-### Image Loading Failures
+Error handling fails open for access to semantic content but fails closed for publication and completion:
 
-| Image | Fallback Strategy |
-|-------|------------------|
-| ID Card photo | Animated gradient placeholder via `PlaceholderImage` with `variant: 'circle'`; shows "JDR" initials |
-| About section avatar | CSS-generated initials avatar ("JDR") with decorative gradient background |
-| Skill icons | Hide icon element, display text label only with accent-colored underline |
-| Project thumbnails (future) | Geometric SVG pattern placeholder matching accent color |
+| Failure | Runtime/build behavior | Verification behavior |
+|---|---|---|
+| Unknown/unpublished slug | Native 404/not-found response with `/work` link; no project data leak. | Route test checks status and recovery link. |
+| Invalid content, duplicate slug, bad URL, invalid approval | Build-time validator throws a field/record-specific error before prerendering. | Build and content checks fail; no stale report is accepted. |
+| Unsupported or sensitive claim | Public selector omits the value; optional neutral unavailable copy may explain missing context. | Integrity scan reports source key and surface; completion fails. |
+| Incomplete asset provenance | Asset is excluded from production resolution; static typographic fallback occupies reserved geometry. | Provenance check fails with asset ID and missing fields. |
+| Informative alt missing | Preview may expose a reserved error fallback for editorial correction. | Accessibility/provenance criterion fails; completion is blocked. |
+| Image/video request failure | `onError` replaces media layer with static fallback while retaining ratio, caption, alt-equivalent, and action. | Playwright abort-response scenario captures screenshot and assertions. |
+| Social image generation failure | Route uses a predeclared provenance-complete static preview. | Metadata check verifies unchanged title/description and approved fallback. |
+| Framer/GSAP import or initialization failure | Enhancement marker is removed; content remains in final state; no overlay or focus delay. | Fault-injection browser check must pass static state. |
+| Lenis failure | Instance is destroyed if partial, native scroll remains, anchor navigation remains native. | Fault-injection check asserts no second engine and usable scroll. |
+| Reduced motion/coarse pointer | Unsupported effects are never initialized; final states and complete native actions render. | Dedicated emulation matrix checks absence and equivalence. |
+| Hidden/offscreen region | Registry pauses continuous resources within 1 s; resume is idempotent. | Instrumented lifecycle assertions and route-cycle artifact. |
+| Route unmount | Abort async work and dispose all route resources within 1 s. | Five-cycle baseline count must be restored. |
+| Hypothetical WebGL failure/context loss | Replace canvas in the same reserved box, preserve reading order and interaction, dispose all GPU/loop resources. No WebGL ships in this design. | Architecture policy fails if WebGL is introduced without fallback/lifecycle tests. |
+| Metadata/sitemap/JSON-LD generation error | Production build fails rather than emitting partial discoverability output. | Build and metadata commands fail. |
+| Lighthouse missing/invalid result | No score is inferred; route run is failing. | Completion fails per Requirement 11.12. |
+| Tool command nonzero, unhandled console error, or rejection | Pipeline stops or records failure; report remains failing. | Gate cannot complete. |
+| Report revision mismatch/missing evidence | Existing artifacts are treated as stale, not reusable. | Gate fails until one same-revision execution passes. |
 
-Implementation: `PlaceholderImage` component wraps all images. Uses `onError` + `onLoad` states to manage transitions. Placeholder renders immediately, actual image fades in on load.
-
-### 3D / WebGL Failures
-
-| Scenario | Fallback |
-|----------|----------|
-| WebGL not supported | Hide `<Canvas>` entirely; CSS gradient + GradientBlobs fill hero background |
-| GPU performance too low | `<AdaptiveDpr>` automatically reduces resolution; if still laggy, disable 3D after 5 dropped frames |
-| Three.js fails to load | Dynamic import error boundary catches failure; static gradient background shown |
-
-Implementation: Wrap HeroScene in React error boundary. Use `<Canvas fallback={null}>` from R3F.
-
-### Theme Toggle Edge Cases
-
-| Scenario | Handling |
-|----------|----------|
-| localStorage unavailable | Fall back to system preference via `prefers-color-scheme` media query |
-| Theme flash on load | `next-themes` injects a blocking script in `<head>` to set class before paint |
-| JavaScript disabled | Site renders in light mode (default HTML), all content visible |
-| Invalid stored value | `next-themes` defaults to system preference |
-
-### Animation Graceful Degradation
-
-- `prefers-reduced-motion`: All animations disabled via Tailwind `motion-reduce:` variant + GSAP `matchMedia`
-- JavaScript disabled: Content renders immediately (base CSS state is fully visible, no `opacity: 0` defaults)
-- GSAP fails to load: Framer Motion handles basic entrance animations as backup
-- Lenis fails: Browser native smooth scroll (`scroll-behavior: smooth`) as CSS fallback
-- ID card swing animation: falls back to static centered card if animation library fails
-
-### Custom Cursor Fallback
-
-- Touch devices (< 768px or touch capability detected): CustomCursor component unmounts entirely, native cursor used
-- If cursor element fails to render: native cursor remains functional
-
-### External Link Handling
-
-- All external links: `target="_blank"` + `rel="noopener noreferrer"`
-- URLs hardcoded in data module, verified at build time
-
-### Font Loading
-
-- System font stack as fallback
-- `font-display: swap` to prevent invisible text
-- Google Fonts loaded via `next/font` for optimized delivery with automatic subsetting
-
-### Loading Screen Edge Cases
-
-- `sessionStorage` unavailable: Skip loading screen, show content immediately
-- User navigates away during loading: `useEffect` cleanup cancels animations
-- Loading screen respects `prefers-reduced-motion`: Instantly shows content without animation
-
-### ID Card Scroll Behavior Edge Cases
-
-- Very short viewport (< 500px height): Reduce card dimensions, skip pinning
-- User scrolls very quickly: GSAP scrub handles gracefully (no jarring jumps)
-- Resize during scroll: ScrollTrigger `invalidateOnRefresh: true` recalculates positions
+Production error messages and reports must not echo sensitive values; they identify content keys/digests instead.
 
 ## Testing Strategy
 
-### Unit Tests (Vitest)
+### Test layers and tools
 
-- **Data validation**: Verify portfolio data conforms to TypeScript interfaces and business constraints (description lengths, minimum counts, required fields, achievement categories, theme config)
-- **Component rendering**: Test that each section component renders expected elements given props (headings, links, images, alt text)
-- **IDCard**: Test renders name, title, image placeholder, decorative barcode element
-- **AchievementCard**: Test renders icon, title, description; test all 4 category variants
-- **ThemeToggle**: Test renders correct icon for current theme, calls toggle on click, has correct aria-label
-- **PlaceholderImage**: Test fallback states — gradient, initials, pattern variants
-- **Utility functions**: Test `cn()` helper, `lerp()`, `clamp()`, animation config generators
-- **Link generation**: Verify href format (mailto: vs https://), target attributes
-- **Accessibility**: Verify alt text presence, semantic elements, ARIA attributes, focus management
+- **Unit and property tests:** Vitest plus the installed `fast-check`. Unit tests cover concrete not-found, title-less project, unavailable-link, approval expiry, invalid URL, and fallback examples. Property tests cover the 24 properties above with generated content graphs, approvals, assets, route graphs, motion registries, and gate result vectors.
+- **Component tests:** Testing Library/Vitest for header/footer, active route mapping, project summaries, media fallback, skip link, menu ARIA, and final-state rendering. Browser-only focus containment is verified in Playwright.
+- **Route and progressive-enhancement tests:** Playwright opens, directly addresses, refreshes, and navigates every public route. Separate projects disable JavaScript, force motion and Lenis failures, emulate reduced motion/coarse pointer, abort media, and verify native navigation/final states.
+- **Accessibility:** `@axe-core/playwright` runs each top-level route and one representative case study at desktop and mobile, failing serious or critical findings. Manual WCAG artifacts cover meaningful sequence, focus unobscured, contrast cases automation cannot establish, alt quality, reflow, text spacing, and input equivalence.
+- **Visual regression:** Playwright screenshots each required route at desktop/mobile in full and reduced modes only after fonts/media/final animation states settle. Approved baselines are versioned under `verification/baselines/<route>/<viewport>/<motion>.png`; diffs are artifacts, never auto-approved.
+- **Responsive/zoom:** Browser projects cover widths 320, 768, 1280, 2560; a 1280×800 environment applies 200% and 400% zoom-equivalent configurations. Assertions inspect overflow, columns, prose measure, target geometry, reading/focus order, text spacing, and no 2D scrolling.
+- **Resource cycles:** A test-only registry probe exposes aggregate counts, not private content. Playwright enters/exits a route five times and compares route-owned canvas, RAF, observer, timer, and global-listener counts to baseline; hidden/offscreen pause and idempotent resume are also measured.
+- **Content/provenance:** Node validators schema-check content, approvals, asset manifest, and rendered asset joins; compare migrated verified records; scan all generated HTML, metadata, JSON-LD, previews, sitemap, and robots for required values, sensitive phone/DOB, and unsupported claim classes.
+- **Metadata/discoverability:** Parse every generated route instance to verify unique title/description, HTTPS self-canonical, Open Graph/social fields and approved image, Person/CreativeWork JSON-LD, sitemap exactness, and robots sitemap/index directives.
+- **Performance:** Run Lighthouse against the production server with the mobile profile three times per top-level route and one representative case study. Store raw runs and a deterministic median summary; require score ≥90, LCP ≤2.5 s, CLS ≤0.10, and TBT ≤200 ms. Missing/invalid runs fail. If sufficient 28-day field data exists, import and enforce LCP/INP/CLS budgets separately.
 
-### Property-Based Tests (fast-check + Vitest)
+### Planned non-watch command surface
 
-Property-based testing applies to the data validation and transformation layer:
+Implementation must add pinned tool versions and non-watch scripts equivalent to:
 
-- **Library**: `fast-check` with Vitest as test runner
-- **Minimum iterations**: 100 per property
-- **Focus areas**: Data model constraints, link generation logic, data serialization, achievement validation, theme config validation
-- **Implementation**: Each correctness property maps to exactly one property-based test
-
-Each property test will reference its design document property with a comment tag:
-- Tag format: **Feature: portfolio-website, Property {number}: {property_text}**
-
-Property tests to implement:
-1. Portfolio text content constraints (tagline ≤100, bio 50-200 words, alt text 1-150 chars)
-2. Navigation links 1:1 mapping with sections (now including Achievements)
-3. Key facts structural validity (≥3 items, non-empty label + value)
-4. Project data validity (count 3-12, description ≤150, required fields non-empty)
-5. Skill data validity (≥2 categories, ≥2 skills per category, non-empty name + iconKey)
-6. Social link href generation (mailto: vs https://, required platforms present)
-7. Portfolio data JSON round-trip serialization (including achievements + themeConfig)
-8. Achievement data validity (≥1 achievement, non-empty fields, valid category enum)
-9. Theme configuration validity (valid defaultMode enum, non-empty storageKey, non-negative duration)
-
-### Integration / E2E Tests (Playwright)
-
-- **Navigation**: Verify smooth scroll, active state highlighting, hamburger toggle
-- **Dark mode toggle**: Verify toggle switches theme class on html, persists across reload, respects system preference on first visit
-- **ID Card hero**: Verify card renders centered, swing animation plays, scroll behavior triggers translate/fade
-- **Achievements section**: Verify all achievement cards render, staggered animation fires on scroll
-- **Responsive layout**: Test breakpoints at 320px, 768px, 1024px, 1440px
-- **3D scene**: Verify canvas renders on capable browsers, fallback on incapable
-- **Animations**: Verify scroll-triggered animations fire at correct thresholds
-- **Loading screen**: Verify shows once per session, skippable
-- **Accessibility**: axe-core automated checks, keyboard navigation flow, focus indicators, no focus traps
-- **Performance**: Lighthouse CI for load time (<3s), LCP, CLS metrics
-
-### Visual Regression Tests
-
-- **Snapshots**: Screenshot comparison at key breakpoints (320, 768, 1024, 1440px)
-- **Both themes**: Screenshots in dark mode AND light mode at each breakpoint
-- **ID Card states**: Card at rest, mid-swing (if capturable), scrolled-away state
-- **Achievement cards**: Grid layout at various breakpoints
-- **Animation states**: Before/after scroll-triggered animations
-- **Placeholder states**: Screenshot with all images in placeholder mode
-
-### Test Configuration
-
-```
-tests/
-├── unit/
-│   ├── data.test.ts                      # Portfolio data validation
-│   ├── components/
-│   │   ├── IDCard.test.tsx
-│   │   ├── AchievementCard.test.tsx
-│   │   ├── ThemeToggle.test.tsx
-│   │   ├── PlaceholderImage.test.tsx
-│   │   ├── MagneticButton.test.tsx
-│   │   └── ...
-│   └── utils.test.ts                     # Utility functions
-├── property/
-│   └── portfolio-data.property.test.ts   # PBT for all 9 properties
-└── e2e/
-    ├── navigation.spec.ts
-    ├── dark-mode.spec.ts
-    ├── hero-id-card.spec.ts
-    ├── achievements.spec.ts
-    ├── responsive.spec.ts
-    ├── animations.spec.ts
-    ├── loading-screen.spec.ts
-    └── accessibility.spec.ts
+```text
+npm run test:unit             # vitest --run; includes component tests
+npm run test:property         # vitest --run property suite, >=100 cases/property
+npm run test:routes           # playwright test route/progressive-enhancement projects
+npm run test:a11y             # playwright+axe route/viewport matrix
+npm run test:visual           # playwright visual matrix, no baseline update
+npm run test:responsive       # widths, zoom, text-spacing, input checks
+npm run test:resources        # visibility/offscreen/five-route-cycle checks
+npm run check:lint            # ESLint, zero errors
+npm run check:types           # tsc --noEmit
+npm run check:content         # migration, required and forbidden claims
+npm run check:provenance      # schemas plus rendered-asset join
+npm run check:metadata        # metadata, JSON-LD, sitemap, robots
+npm run build                 # production build/prerender check
+npm run test:performance      # median-of-three production Lighthouse matrix
+npm run verify:acceptance     # orchestrates all checks and writes reports
+npm run verify:gate           # validates manifest/report/revision and completion
 ```
 
-### Accessibility Testing Approach
+No command uses watch mode. The acceptance orchestrator records exact command and browser versions, environment ID, source revision, stdout/stderr artifact paths, and exit status. It emits both report formats only after collecting all results; a partial run is explicitly failing.
 
-- Automated: axe-core integration in Playwright tests
-- Custom cursor does not interfere with native focus management
-- ThemeToggle has proper `aria-label` that updates with current state
-- All animated elements have `aria-hidden: true` when purely decorative (GradientBlobs, ParticleGrid, 3D scene, Lanyard, barcode decoration)
-- ID Card content is accessible (name in H1, image has alt text)
-- Achievement cards are semantic (heading + description structure)
-- Loading screen manages focus correctly (traps during animation, releases on complete)
-- Dark mode maintains WCAG 4.5:1 contrast in both themes (verified via color palette selection)
-- `prefers-reduced-motion` fully respected across GSAP, Framer Motion, CSS animations, and Lenis
-- WCAG 2.1 AA compliance target (note: full WCAG validation requires manual testing with assistive technologies and expert accessibility review)
+### Property-test configuration
+
+Each property uses one `fast-check` test with at least 100 runs; shrinking remains enabled and seeds/paths are written to artifacts for reproduction. Tests do not call external services. Every test contains a design trace comment in this exact form:
+
+`Feature: portfolio-website, Property {number}: {property title}`
+
+One property maps to one property-based test; shared generators are permitted, combined assertions within that test must express only the named invariant. Example tests and edge tests remain separate so PBT is not misused for browser timing, visual rendering, or third-party tool behavior.
+
+### Acceptance report and completion flow
+
+1. Resolve a clean source revision and environment identifier; reject an absent revision.
+2. Schema-validate content, approvals, Asset Manifest, and Verification Manifest before build.
+3. Run static analysis, unit/component/property tests, production build, then browser checks against that build.
+4. Execute accessibility, visual, responsive/zoom, reduced-motion, JS/motion/media failure, route-resource-cycle, metadata/JSON-LD/sitemap/robots, content-integrity, provenance, and median-of-three Lighthouse suites.
+5. Materialize raw artifacts beneath the revision/timestamp report directory.
+6. Update criterion statuses from check IDs only; manual criteria require dated reviewer identity and pass artifact.
+7. Write schema-valid `acceptance-report.json` and a human-readable, content-equivalent `acceptance-report.md`.
+8. Gate completion on exact revision match, full criterion coverage, all passing statuses, valid manifest, valid reports, and all commands successful. Task completion or an old report can never substitute.
+
+## Deployment and Static Generation
+
+The production target is a Vercel-compatible Node/Next.js host serving prerendered App Router output over HTTPS. Build-time content is repository-controlled; there is no runtime CMS or database. `generateStaticParams()` materializes every published case study and `dynamicParams = false` prevents undeclared project pages. Top-level routes, metadata, JSON-LD, sitemap, robots, and static social fallbacks are generated in the same build from the same validated graph. Deployment configuration supplies a validated canonical origin and immutable source revision. Preview deployments may use their own canonical policy but cannot produce an acceptance report for production unless the recorded environment and origin match the review target.
+
+Caching uses fingerprinted immutable media/assets and normal HTML revalidation semantics for a deploy artifact; a content change requires a new build and a new revision-bound acceptance run. No sensitive source object is serialized into Client Component props. Source maps, logs, reports exposed publicly, and generated client bundles are included in the sensitive-content scan.
+
+## Requirements Traceability
+
+| Requirement group | Design coverage | Primary verification |
+|---|---|---|
+| 1. Information architecture/routes | App Router plan, home contract, shared chrome, active route and modal focus interfaces | Route graph properties; Playwright direct/refresh/navigation/menu/focus |
+| 2. Work-first home | Exactly six chapter contract and verified projections | Semantic/order/content checks; JS-off first-project visibility |
+| 3. Work/case studies | Project summary/case interfaces, NDA allowlist, availability and media fallback | Projection properties; route/media/keyboard tests |
+| 4. About/credentials | Sanitized person/credential models, portrait identity, sensitive filtering | Content properties and page/metadata leak scans |
+| 5. Editorial direction | Field Notes visual tokens, typography, grid, spacing, states | Token checks, responsive geometry, approved visual baselines |
+| 6. Media/provenance | Concrete Asset Manifest/schema, subtype model, profile-only depiction | Schema/property tests, rendered-asset join, attribution/alt checks |
+| 7. Motion/interactions | Framer route shell, restrained GSAP, sole Lenis, ownership/lifecycle registry | Timing instrumentation, motion registry properties, resource tests |
+| 8. Progressive enhancement | Server-first boundary and static/reduced/coarse/failure states; future WebGL fallback contract | JS-off and fault injection, reduced/coarse projects, media abort |
+| 9. Responsive/zoom/input | Grid breakpoints, vertical flow, target sizes, zoom/text-spacing requirements | Playwright width/zoom/overflow/input matrix |
+| 10. Accessibility | Semantic headings, skip/focus, menu, unsplit names, contrast policies | axe desktop/mobile plus manual WCAG artifacts |
+| 11. Performance/resources | Reserved/lazy media, omitted WebGL, compositor motion, lifecycle registry | Lighthouse median-of-three and five-cycle resource baseline |
+| 12. Integrity/discoverability | Verified projection, metadata/JSON-LD/canonical/sitemap/robots architecture | Content scans and generated-output metadata validators |
+| 13. Acceptance/gates | Concrete Verification Manifest/schema, report paths/models, strict gate flow | Schema, matrix, fault fixtures, same-revision JSON/Markdown reports |
+
+This design addresses all 13 requirement groups without introducing application code or task sequencing. If implementation discovery reveals unsupported project details, ambiguous approvals, or missing evidence, return to requirements/content clarification rather than filling gaps with invented copy.

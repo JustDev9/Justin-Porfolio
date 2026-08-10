@@ -7,8 +7,18 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "vitest --run",
-    "test:watch": "vitest"
+    "check:lint": "next lint --max-warnings=0",
+    "check:types": "tsc --noEmit",
+    "test": "vitest run",
+    "test:unit": "vitest run",
+    "test:component": "vitest run --environment jsdom",
+    "test:property": "vitest run tests/properties",
+    "test:routes": "playwright test --project=routes",
+    "test:a11y": "playwright test --project=accessibility",
+    "test:visual": "playwright test --project=visual",
+    "test:responsive": "playwright test --project=responsive",
+    "test:resources": "playwright test --project=resources",
+    "test:performance": "lhci autorun"
   },
   "dependencies": {
     "@react-three/drei": "^9.122.0",
@@ -28,18 +38,23 @@
     "three": "^0.185.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.12.1",
+    "@lhci/cli": "0.15.1",
+    "@playwright/test": "1.62.1",
     "@testing-library/jest-dom": "^7.0.0",
     "@testing-library/react": "^16.3.2",
     "@types/node": "^20",
     "@types/react": "^18",
     "@types/react-dom": "^18",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
     "eslint": "^8",
     "eslint-config-next": "14.2.35",
-    "fast-check": "^4.9.0",
+    "fast-check": "4.9.0",
     "jsdom": "^29.1.1",
     "postcss": "^8",
     "tailwindcss": "^3.4.1",
     "typescript": "^5",
-    "vitest": "^4.1.10"
+    "vitest": "4.1.10"
   }
 }

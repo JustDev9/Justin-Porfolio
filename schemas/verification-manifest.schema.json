@@ -1,0 +1,31 @@
+{
+  "$id": "verification-manifest.schema.json",
+  "title": "Verification manifest",
+  "type": "array",
+  "minItems": 1,
+  "uniqueItems": true,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["criterionId", "type", "checkId", "routes", "viewports", "motionModes", "expected", "artifactPath", "latestStatus"],
+    "properties": {
+      "criterionId": { "type": "string", "pattern": "^R(?:[1-9]|1[0-3])\\.[1-9][0-9]*$" },
+      "type": { "enum": ["unit", "property", "component", "route", "accessibility", "visual", "performance", "schema", "content", "provenance", "manual"] },
+      "checkId": { "type": "string", "pattern": "^[a-z0-9]+(?:[._:-][a-z0-9]+)*$" },
+      "command": { "type": "string", "minLength": 1, "pattern": "^(?!.*(?:--watch|watch:)).+$" },
+      "baseline": { "type": "string", "minLength": 1 },
+      "routes": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+      "viewports": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+      "motionModes": { "type": "array", "uniqueItems": true, "items": { "enum": ["full", "reduced", "static"] } },
+      "expected": { "type": "string", "minLength": 1 },
+      "artifactPath": { "type": "string", "minLength": 1 },
+      "latestStatus": { "enum": ["not-run", "passing", "failing"] },
+      "reviewedRevision": { "type": "string", "minLength": 1 }
+    },
+    "allOf": [
+      { "anyOf": [{ "required": ["command"] }, { "required": ["baseline"] }] },
+      { "if": { "properties": { "type": { "const": "manual" } } }, "then": { "required": ["baseline"] } },
+      { "if": { "properties": { "latestStatus": { "enum": ["passing", "failing"] } } }, "then": { "required": ["reviewedRevision"] } }
+    ]
+  }
+}

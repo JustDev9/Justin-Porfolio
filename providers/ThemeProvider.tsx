@@ -1,21 +1,13 @@
-'use client';
-
-import { ThemeProvider as NextThemesProvider } from 'next-themes';
+"use client";
 
 interface ThemeProviderProps {
   children: React.ReactNode;
 }
 
+/**
+ * Pass-through wrapper. Theme toggle removed per redesign.
+ * Retained so existing imports don't break during incremental migration.
+ */
 export function ThemeProvider({ children }: ThemeProviderProps) {
-  return (
-    <NextThemesProvider
-      attribute="class"
-      defaultTheme="system"
-      storageKey="portfolio-theme"
-      enableSystem
-      disableTransitionOnChange={false}
-    >
-      {children}
-    </NextThemesProvider>
-  );
+  return <>{children}</>;
 }

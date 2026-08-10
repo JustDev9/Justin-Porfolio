@@ -3,38 +3,81 @@
 @tailwind utilities;
 
 /* ============================================
-   CSS Custom Properties — Theme Color Palette
+   Field Notes Visual System — Design Tokens
+   ============================================
+   Fixed palette: near-black shell + warm paper reading fields.
+   No dark/light toggle. Single editorial voice.
    ============================================ */
 
 :root {
-  /* Light mode (default) */
-  --color-background: #ffffff;
-  --color-surface: #f8fafc;
-  --color-surface-alt: #f1f5f9;
-  --color-accent: #4f46e5;
-  --color-accent-hover: #4338ca;
-  --color-accent-subtle: rgba(79, 70, 229, 0.08);
-  --color-text-primary: #0f172a;
-  --color-text-secondary: #64748b;
-  --color-text-tertiary: #94a3b8;
-  --color-border: #e2e8f0;
-  --color-success: #059669;
-  --color-warning: #d97706;
-}
+  /* Primary fields */
+  --field-ink: #121210;
+  --field-paper: #F1EBDD;
 
-.dark {
-  --color-background: #0f172a;
-  --color-surface: #1e293b;
-  --color-surface-alt: #334155;
-  --color-accent: #6366f1;
-  --color-accent-hover: #818cf8;
-  --color-accent-subtle: rgba(99, 102, 241, 0.1);
-  --color-text-primary: #f8fafc;
-  --color-text-secondary: #94a3b8;
-  --color-text-tertiary: #64748b;
-  --color-border: #334155;
-  --color-success: #10b981;
-  --color-warning: #f59e0b;
+  /* Accent family — copper/amber */
+  --accent-core: #C86B3C;
+  --accent-dark: #A35530;
+  --accent-light: #E08B5A;
+
+  /* Project fields — muted editorial */
+  --project-clay: #8B6F5C;
+  --project-moss: #5C7A5E;
+  --project-slate: #5C6B7A;
+
+  /* Text colors */
+  --text-primary: #121210;
+  --text-secondary: #4A4A42;
+  --text-muted: #7A7A6E;
+  --text-inverse: #F1EBDD;
+
+  /* Borders */
+  --border-hairline: rgba(18, 18, 16, 0.12);
+  --border-rule: rgba(18, 18, 16, 0.25);
+
+  /* Focus */
+  --focus-ring: #C86B3C;
+  --focus-ring-offset: 2px;
+
+  /* Spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-24: 96px;
+  --space-32: 128px;
+
+  /* Typography scales */
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 1.875rem;
+  --font-size-4xl: 2.25rem;
+  --font-size-5xl: 3rem;
+  --font-size-6xl: 3.75rem;
+  --font-size-7xl: 4.5rem;
+
+  /* Line heights */
+  --leading-display: 1.1;
+  --leading-tight: 1.2;
+  --leading-prose: 1.6;
+  --leading-relaxed: 1.7;
+
+  /* Transition durations */
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --duration-slow: 350ms;
+
+  /* Radius */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
 }
 
 /* ============================================
@@ -44,73 +87,383 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: 80px;
     font-size: 16px;
     overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   body {
-    @apply bg-background text-text-primary font-body antialiased;
-    @apply transition-colors duration-300;
-    font-size: 1rem;
-    line-height: 1.6;
+    background-color: var(--field-ink);
+    color: var(--text-primary);
+    font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: var(--font-size-base);
+    line-height: var(--leading-prose);
     min-height: 100vh;
     overflow-x: hidden;
   }
 
-  /* Heading font family */
+  /* Display role: variable grotesk for headings */
   h1, h2, h3, h4, h5, h6 {
-    @apply font-heading;
+    font-family: var(--font-space-grotesk), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    line-height: var(--leading-display);
+    color: var(--text-primary);
   }
 
-  /* Focus visible styles for accessibility — Validates: Requirements 9.5 */
-  /* 2px outline with 3:1+ contrast against surrounding background */
+  /* Prose role: neutral sans, readable measure */
+  p, li, blockquote {
+    max-width: 80ch;
+    line-height: var(--leading-prose);
+  }
+
+  /* Metadata role: monospace for labels, tech, dates */
+  code, kbd, samp, .font-mono {
+    font-family: var(--font-jetbrains-mono), "Courier New", monospace;
+  }
+
+  /* Focus visible — 2px ring, ≥3:1 contrast */
   *:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
-  }
-
-  .dark *:focus-visible {
-    outline-color: var(--color-accent-hover);
+    outline: 2px solid var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
   }
 
   /* Selection styles */
   ::selection {
-    background-color: var(--color-accent-subtle);
-    color: var(--color-text-primary);
+    background-color: rgba(200, 107, 60, 0.2);
+    color: var(--text-primary);
+  }
+
+  /* Links */
+  a {
+    color: var(--accent-dark);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
+    transition: color var(--duration-fast) ease,
+                text-decoration-color var(--duration-fast) ease;
+  }
+
+  a:hover {
+    color: var(--accent-core);
   }
 }
 
 /* ============================================
-   Custom Cursor Styles
+   Typography Utilities
    ============================================ */
 
-@layer base {
-  /* Hide default cursor on desktop when custom cursor is active */
-  @media (min-width: 768px) and (pointer: fine) {
-    .custom-cursor-active,
-    .custom-cursor-active * {
-      cursor: none !important;
-    }
+@layer components {
+  /* Display — large editorial headings */
+  .type-display-xl {
+    font-family: var(--font-space-grotesk), sans-serif;
+    font-size: clamp(2.5rem, 5vw + 1rem, var(--font-size-7xl));
+    line-height: var(--leading-display);
+    letter-spacing: -0.02em;
+    font-weight: 700;
+  }
 
-    /* Restore cursor on interactive elements for accessibility fallback */
-    .custom-cursor-active input,
-    .custom-cursor-active textarea,
-    .custom-cursor-active select {
-      cursor: text !important;
-    }
+  .type-display-lg {
+    font-family: var(--font-space-grotesk), sans-serif;
+    font-size: clamp(2rem, 4vw + 0.5rem, var(--font-size-6xl));
+    line-height: var(--leading-display);
+    letter-spacing: -0.015em;
+    font-weight: 700;
+  }
+
+  .type-display-md {
+    font-family: var(--font-space-grotesk), sans-serif;
+    font-size: clamp(1.5rem, 3vw + 0.25rem, var(--font-size-4xl));
+    line-height: var(--leading-tight);
+    letter-spacing: -0.01em;
+    font-weight: 600;
+  }
+
+  /* Prose — readable body text */
+  .type-prose {
+    font-family: var(--font-inter), sans-serif;
+    font-size: var(--font-size-base);
+    line-height: var(--leading-prose);
+    max-width: 80ch;
+  }
+
+  .type-prose-lg {
+    font-family: var(--font-inter), sans-serif;
+    font-size: var(--font-size-lg);
+    line-height: var(--leading-prose);
+    max-width: 80ch;
+  }
+
+  /* Metadata — labels, tech, dates */
+  .type-meta {
+    font-family: var(--font-jetbrains-mono), monospace;
+    font-size: var(--font-size-xs);
+    line-height: 1.4;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  .type-meta-sm {
+    font-family: var(--font-jetbrains-mono), monospace;
+    font-size: 0.6875rem;
+    line-height: 1.4;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
   }
 }
 
 /* ============================================
-   Utility Extensions
+   Grid System — Editorial Layout
+   ============================================ */
+
+@layer components {
+  /* 12-column grid at 1280px+ with 40–64px margins */
+  .grid-editorial {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    margin-inline: clamp(40px, 4vw, 64px);
+    gap: var(--space-6);
+  }
+
+  /* Collection grid — max 2 columns at tablet, 3+ at desktop */
+  .grid-collection {
+    display: grid;
+    gap: var(--space-6);
+    grid-template-columns: 1fr;
+  }
+
+  /* Desktop: 1280px+ — full 12-col grid */
+  @media (min-width: 1280px) {
+    .grid-editorial {
+      grid-template-columns: repeat(12, 1fr);
+      margin-inline: clamp(40px, 4vw, 64px);
+    }
+
+    .grid-collection {
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    }
+  }
+
+  /* Tablet: 768–1279px — max 2 collection columns */
+  @media (min-width: 768px) and (max-width: 1279px) {
+    .grid-editorial {
+      grid-template-columns: repeat(6, 1fr);
+      margin-inline: var(--space-6);
+    }
+
+    .grid-collection {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  /* Mobile: <768px — single column */
+  @media (max-width: 767px) {
+    .grid-editorial {
+      grid-template-columns: 1fr;
+      margin-inline: var(--space-4);
+    }
+
+    .grid-collection {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* Below 1024px: vertical document flow, no horizontal pinning */
+  @media (max-width: 1023px) {
+    .layout-vertical-flow {
+      display: flex;
+      flex-direction: column;
+    }
+  }
+
+  /* Span utilities for 12-col grid */
+  .col-span-full { grid-column: 1 / -1; }
+  .col-span-10 { grid-column: span 10; }
+  .col-span-8 { grid-column: span 8; }
+  .col-span-6 { grid-column: span 6; }
+  .col-span-4 { grid-column: span 4; }
+  .col-span-3 { grid-column: span 3; }
+  .col-span-2 { grid-column: span 2; }
+
+  /* Content width constraint */
+  .prose-width {
+    max-width: 80ch;
+  }
+}
+
+/* ============================================
+   Surface & Field Components
+   ============================================ */
+
+@layer components {
+  /* Paper reading surface */
+  .surface-paper {
+    background-color: var(--field-paper);
+    color: var(--text-primary);
+  }
+
+  /* Ink shell surface */
+  .surface-ink {
+    background-color: var(--field-ink);
+    color: var(--text-inverse);
+  }
+
+  /* Accent surface — warm copper tone */
+  .surface-accent {
+    background-color: var(--accent-core);
+    color: var(--field-paper);
+  }
+
+  /* Ruled border — editorial divider */
+  .border-ruled {
+    border-color: var(--border-rule);
+  }
+
+  .border-hairline {
+    border-color: var(--border-hairline);
+  }
+}
+
+/* ============================================
+   Interactive States — No Layout Shift
+   All states use transform, opacity, border,
+   or underline — never width/height/padding.
+   ============================================ */
+
+@layer components {
+  /* Minimum interactive target size — WCAG 2.5.8 */
+  .target-min {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* Hover: subtle lift via transform */
+  .state-hover-lift {
+    transition: transform var(--duration-normal) ease,
+                opacity var(--duration-normal) ease;
+  }
+  .state-hover-lift:hover {
+    transform: translateY(-2px);
+  }
+
+  /* Hover: underline reveal */
+  .state-hover-underline {
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 4px;
+    text-decoration-thickness: 2px;
+    transition: text-decoration-color var(--duration-normal) ease;
+  }
+  .state-hover-underline:hover {
+    text-decoration-color: var(--accent-core);
+  }
+
+  /* Hover: border accent */
+  .state-hover-border {
+    border: 1px solid var(--border-hairline);
+    transition: border-color var(--duration-normal) ease;
+  }
+  .state-hover-border:hover {
+    border-color: var(--accent-core);
+  }
+
+  /* Active: press-down */
+  .state-active-press:active {
+    transform: translateY(1px);
+  }
+
+  /* Loading state */
+  .state-loading {
+    opacity: 0.7;
+    pointer-events: none;
+    position: relative;
+  }
+  .state-loading::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      -45deg,
+      transparent,
+      transparent 8px,
+      rgba(18, 18, 16, 0.04) 8px,
+      rgba(18, 18, 16, 0.04) 16px
+    );
+    animation: loading-stripe 1s linear infinite;
+  }
+
+  /* Disabled state */
+  .state-disabled {
+    opacity: 0.4;
+    pointer-events: none;
+    cursor: not-allowed;
+  }
+
+  /* Error state */
+  .state-error {
+    border-color: #B91C1C;
+    box-shadow: 0 0 0 1px #B91C1C;
+  }
+
+  /* Selected state */
+  .state-selected {
+    border-color: var(--accent-core);
+    box-shadow: 0 0 0 2px var(--accent-core);
+  }
+
+  @keyframes loading-stripe {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(16px); }
+  }
+}
+
+/* ============================================
+   Media Utilities
+   ============================================ */
+
+@layer components {
+  /* Full-bleed media (for opening portrait / case-study moment) */
+  .media-full-bleed {
+    width: 100vw;
+    margin-left: calc(-50vw + 50%);
+  }
+
+  /* Contained media with aspect ratio */
+  .media-contained {
+    width: 100%;
+    height: auto;
+    object-fit: cover;
+    border-radius: var(--radius-md);
+  }
+
+  /* Responsive image container */
+  .media-frame {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background-color: var(--border-hairline);
+  }
+}
+
+/* ============================================
+   Transition Utilities
    ============================================ */
 
 @layer utilities {
-  .text-balance {
-    text-wrap: balance;
+  /* Only transform/opacity for 60fps compositing */
+  .transition-gpu {
+    transition-property: transform, opacity;
+    transition-duration: var(--duration-normal);
+    transition-timing-function: ease;
+    will-change: transform, opacity;
   }
 
-  /* Smooth scroll override for reduced motion preference */
+  .transition-colors-fast {
+    transition-property: color, background-color, border-color, text-decoration-color;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: ease;
+  }
+
+  /* Reduced motion preference */
   @media (prefers-reduced-motion: reduce) {
     html {
       scroll-behavior: auto;
@@ -125,4 +478,94 @@
       scroll-behavior: auto !important;
     }
   }
+}
+
+/* ============================================
+   Accessibility Utilities
+   ============================================ */
+
+@layer utilities {
+  /* Screen-reader only */
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
+  }
+
+  .sr-only-focusable:focus {
+    position: static;
+    width: auto;
+    height: auto;
+    padding: inherit;
+    margin: inherit;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
+  }
+
+  /* Text balance */
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+/* ============================================
+   Active Navigation Indicator
+   Persistent non-color indicator (underline bar) — WCAG 1.4.1
+   Not color-only: uses a physical underline + dot marker.
+   ============================================ */
+
+@layer components {
+  .nav-link-active {
+    position: relative;
+  }
+
+  .nav-link-active::after {
+    content: "";
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background-color: var(--accent-core);
+    border-radius: 1px;
+  }
+}
+
+/* ============================================
+   Skip Link — Keyboard Navigation
+   ============================================ */
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  z-index: 200;
+}
+
+.skip-link:focus {
+  position: fixed;
+  top: var(--space-4);
+  left: var(--space-4);
+  width: auto;
+  height: auto;
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--accent-core);
+  color: var(--field-paper);
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  min-width: 44px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  text-decoration: none;
 }

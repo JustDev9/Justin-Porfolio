@@ -1,0 +1,29 @@
+{
+  "$id": "sanitized-content.schema.json",
+  "title": "Sanitized portfolio content",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["person", "projects", "education", "achievements", "certifications", "skillGroups", "approvals"],
+  "properties": {
+    "person": { "$ref": "#/definitions/person" },
+    "projects": { "type": "array", "items": { "$ref": "#/definitions/project" } },
+    "education": { "type": "array", "items": { "$ref": "#/definitions/education" } },
+    "achievements": { "type": "array", "items": { "$ref": "#/definitions/achievement" } },
+    "certifications": { "type": "array", "items": { "$ref": "#/definitions/certification" } },
+    "skillGroups": { "type": "array", "maxItems": 3, "items": { "$ref": "#/definitions/skillGroup" } },
+    "approvals": { "$ref": "publication-approval.schema.json" }
+  },
+  "definitions": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "evidence": { "type": "object", "additionalProperties": false, "required": ["source", "verifiedAt"], "properties": { "source": { "type": "string", "minLength": 1 }, "verifiedAt": { "type": "string", "format": "date-time" }, "note": { "type": "string", "minLength": 1 } } },
+    "contentValue": { "type": "object", "additionalProperties": false, "required": ["value", "verification", "evidence", "sensitive"], "properties": { "value": { "type": "string", "minLength": 1 }, "verification": { "enum": ["verified", "approval-required", "unverified"] }, "evidence": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/definitions/evidence" } }, "sensitive": { "type": "boolean" } }, "allOf": [{ "if": { "properties": { "verification": { "const": "verified" } } }, "then": { "properties": { "evidence": { "type": "array", "minItems": 1 } } } }] },
+    "contentHttps": { "allOf": [{ "$ref": "#/definitions/contentValue" }, { "type": "object", "properties": { "value": { "type": "string", "format": "uri", "pattern": "^https://" } } }] },
+    "contentEmail": { "allOf": [{ "$ref": "#/definitions/contentValue" }, { "type": "object", "properties": { "value": { "type": "string", "format": "email" } } }] },
+    "person": { "type": "object", "additionalProperties": false, "required": ["name", "positioning", "biography", "location", "portraitAssetId", "email", "github", "linkedin"], "properties": { "name": { "$ref": "#/definitions/contentValue" }, "positioning": { "$ref": "#/definitions/contentValue" }, "biography": { "$ref": "#/definitions/contentValue" }, "location": { "$ref": "#/definitions/contentValue" }, "portraitAssetId": { "const": "justin-profile" }, "email": { "$ref": "#/definitions/contentEmail" }, "github": { "$ref": "#/definitions/contentHttps" }, "linkedin": { "$ref": "#/definitions/contentHttps" } } },
+    "project": { "type": "object", "additionalProperties": false, "required": ["id", "slug", "publicationStatus", "nda", "role", "summary", "overview", "technologies", "mediaAssetIds", "projectField"], "properties": { "id": { "$ref": "#/definitions/id" }, "slug": { "$ref": "#/definitions/id" }, "publicationStatus": { "enum": ["published", "unpublished"] }, "nda": { "type": "boolean" }, "title": { "$ref": "#/definitions/contentValue" }, "role": { "$ref": "#/definitions/contentValue" }, "summary": { "$ref": "#/definitions/contentValue" }, "overview": { "$ref": "#/definitions/contentValue" }, "context": { "$ref": "#/definitions/contentValue" }, "approach": { "$ref": "#/definitions/contentValue" }, "outcomeOrStatus": { "$ref": "#/definitions/contentValue" }, "technologies": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/contentValue" } }, "technologyCategory": { "$ref": "#/definitions/contentValue" }, "ndaLimitation": { "$ref": "#/definitions/contentValue" }, "sourceUrl": { "$ref": "#/definitions/contentHttps" }, "liveUrl": { "$ref": "#/definitions/contentHttps" }, "mediaAssetIds": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/definitions/id" } }, "projectField": { "enum": ["clay", "moss", "slate"] } } },
+    "education": { "type": "object", "additionalProperties": false, "required": ["id", "institution", "program", "period", "highlights"], "properties": { "id": { "$ref": "#/definitions/id" }, "institution": { "$ref": "#/definitions/contentValue" }, "program": { "$ref": "#/definitions/contentValue" }, "period": { "$ref": "#/definitions/contentValue" }, "highlights": { "type": "array", "items": { "$ref": "#/definitions/contentValue" } } } },
+    "achievement": { "type": "object", "additionalProperties": false, "required": ["id", "title", "category"], "properties": { "id": { "$ref": "#/definitions/id" }, "title": { "$ref": "#/definitions/contentValue" }, "description": { "$ref": "#/definitions/contentValue" }, "category": { "allOf": [{ "$ref": "#/definitions/contentValue" }, { "type": "object", "properties": { "value": { "type": "string", "enum": ["competition", "academic", "leadership", "award"] } } }] } } },
+    "certification": { "type": "object", "additionalProperties": false, "required": ["id", "title", "provider", "duration"], "properties": { "id": { "$ref": "#/definitions/id" }, "title": { "$ref": "#/definitions/contentValue" }, "provider": { "$ref": "#/definitions/contentValue" }, "duration": { "$ref": "#/definitions/contentValue" } } },
+    "skillGroup": { "type": "object", "additionalProperties": false, "required": ["category", "label", "skills"], "properties": { "category": { "enum": ["languages", "frameworks-libraries", "tools-platforms"] }, "label": { "$ref": "#/definitions/contentValue" }, "skills": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/contentValue" } } } }
+  }
+}

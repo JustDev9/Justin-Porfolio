@@ -1,44 +1,41 @@
-import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
-import { Footer } from './Footer';
+import { describe, it, expect } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { Footer } from "./Footer";
 
-describe('Footer', () => {
-  it('renders a semantic <footer> element', () => {
+describe("Footer", () => {
+  it("renders a semantic <footer> element with contentinfo role", () => {
     render(<Footer />);
-    const footer = screen.getByRole('contentinfo');
+    const footer = screen.getByRole("contentinfo");
     expect(footer).toBeInTheDocument();
   });
 
-  it('displays the copyright notice with current year', () => {
+  it("displays the copyright notice with current year", () => {
     render(<Footer />);
     const currentYear = new Date().getFullYear();
     expect(
-      screen.getByText(`© ${currentYear} Justin O. Del Rosario. All rights reserved.`)
+      screen.getByText(new RegExp(`${currentYear}.*Justin`)),
     ).toBeInTheDocument();
   });
 
-  it('displays a "Built with" note', () => {
+  it("has a footer navigation with aria-label", () => {
     render(<Footer />);
-    expect(screen.getByText('Built with Next.js & Tailwind CSS')).toBeInTheDocument();
+    const nav = screen.getByRole("navigation", { name: "Footer" });
+    expect(nav).toBeInTheDocument();
   });
 
-  it('has correct styling classes for background and border', () => {
+  it("contains links to all four top-level routes", () => {
     render(<Footer />);
-    const footer = screen.getByRole('contentinfo');
-    expect(footer.className).toContain('bg-surface');
-    expect(footer.className).toContain('border-t');
-    expect(footer.className).toContain('border-border');
-    expect(footer.className).toContain('py-6');
-    expect(footer.className).toContain('text-center');
+    expect(screen.getByRole("link", { name: "Home" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Work" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "About" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Contact" })).toBeInTheDocument();
   });
 
-  it('uses text-sm and text-text-secondary for copyright text', () => {
+  it("links point to the correct routes", () => {
     render(<Footer />);
-    const currentYear = new Date().getFullYear();
-    const copyright = screen.getByText(
-      `© ${currentYear} Justin O. Del Rosario. All rights reserved.`
-    );
-    expect(copyright.className).toContain('text-sm');
-    expect(copyright.className).toContain('text-text-secondary');
+    expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Work" })).toHaveAttribute("href", "/work");
+    expect(screen.getByRole("link", { name: "About" })).toHaveAttribute("href", "/about");
+    expect(screen.getByRole("link", { name: "Contact" })).toHaveAttribute("href", "/contact");
   });
 });

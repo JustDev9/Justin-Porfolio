@@ -6,6 +6,10 @@ import { GradientBlobs } from "@/components/effects/GradientBlobs";
 import Lanyard from "@/components/hero/Lanyard";
 import IDCard from "@/components/hero/IDCard";
 import ScrollIndicator from "@/components/ui/ScrollIndicator";
+import {
+  resolveJustinIdentityAsset,
+  selectResponsiveSource,
+} from "@/lib/governance/assets";
 
 /**
  * DynamicHeroScene — Three.js 3D floating shapes loaded client-side only.
@@ -18,8 +22,10 @@ const DynamicHeroScene = dynamic(
 
 export interface HeroSectionProps {
   personalInfo: { fullName: string; tagline: string };
-  imageSrc?: string;
 }
+
+const justinProfile = resolveJustinIdentityAsset();
+const justinProfileCardSource = selectResponsiveSource(justinProfile, 320);
 
 /**
  * HeroSection — composes IDCard, Lanyard, HeroScene, and ScrollIndicator
@@ -29,10 +35,7 @@ export interface HeroSectionProps {
  *
  * Validates: Requirements 1.1, 1.2, 1.3, 1.4, 1.5, 1.6
  */
-export default function HeroSection({
-  personalInfo,
-  imageSrc = "/images/profile.jpg",
-}: HeroSectionProps) {
+export default function HeroSection({ personalInfo }: HeroSectionProps) {
   return (
     <section
       id="hero"
@@ -66,8 +69,8 @@ export default function HeroSection({
             <IDCard
               name={personalInfo.fullName}
               title={personalInfo.tagline}
-              imageSrc={imageSrc}
-              imageAlt={`Profile photo of ${personalInfo.fullName}`}
+              imageSrc={justinProfileCardSource}
+              imageAlt={justinProfile.alt}
             />
           </div>
         </div>

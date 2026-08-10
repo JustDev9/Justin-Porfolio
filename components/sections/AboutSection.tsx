@@ -9,12 +9,15 @@ import {
 } from "lucide-react";
 import SectionWrapper from "@/components/ui/SectionWrapper";
 import { PlaceholderImage } from "@/components/ui/PlaceholderImage";
+import {
+  resolveJustinIdentityAsset,
+  selectResponsiveSource,
+} from "@/lib/governance/assets";
 import { cn } from "@/lib/utils";
 
 interface AboutSectionProps {
   bio: string;
   keyFacts: { label: string; value: string; icon: string }[];
-  imageSrc?: string;
 }
 
 /** Maps icon string identifiers to Lucide icon components */
@@ -25,6 +28,9 @@ const iconMap: Record<string, LucideIcon> = {
   trophy: Trophy,
 };
 
+const justinProfile = resolveJustinIdentityAsset();
+const justinProfileAboutSource = selectResponsiveSource(justinProfile, 200);
+
 /**
  * AboutSection — parallax bio section with key facts grid.
  * Displays a two-column layout (image + bio) and a responsive key facts grid below.
@@ -34,7 +40,6 @@ const iconMap: Record<string, LucideIcon> = {
 export default function AboutSection({
   bio,
   keyFacts,
-  imageSrc,
 }: AboutSectionProps) {
   return (
     <SectionWrapper
@@ -51,8 +56,8 @@ export default function AboutSection({
         {/* Avatar / Image */}
         <div className="flex-shrink-0">
           <PlaceholderImage
-            src={imageSrc}
-            alt="Justin O. Del Rosario"
+            src={justinProfileAboutSource}
+            alt={justinProfile.alt}
             variant="circle"
             size={200}
             className="border-2 border-accent shadow-lg"

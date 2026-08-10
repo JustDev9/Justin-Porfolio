@@ -1,0 +1,27 @@
+{
+  "$id": "publication-approval.schema.json",
+  "title": "Publication approvals",
+  "type": "array",
+  "uniqueItems": true,
+  "items": { "$ref": "#/definitions/approval" },
+  "definitions": {
+    "nonEmpty": { "type": "string", "minLength": 1 },
+    "surface": { "enum": ["page", "metadata", "jsonld", "sitemap", "social-preview"] },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "contentKey", "valueDigest", "approvedSurfaces", "approver", "approvedAt", "status"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$" },
+        "contentKey": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:[\\]-]*$" },
+        "valueDigest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+        "approvedSurfaces": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/definitions/surface" } },
+        "approver": { "$ref": "#/definitions/nonEmpty" },
+        "approvedAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "status": { "enum": ["approved", "revoked"] },
+        "note": { "$ref": "#/definitions/nonEmpty" }
+      }
+    }
+  }
+}

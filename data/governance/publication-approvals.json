@@ -1,0 +1,16 @@
+[
+  {
+    "id": "approval-justin-profile",
+    "contentKey": "asset:justin-profile",
+    "valueDigest": "sha256:88f0e8b7c18aebae4ea69ea29d78689608cb718f361e407322bf3f0fcd30e19c",
+    "approvedSurfaces": [
+      "page",
+      "metadata",
+      "social-preview"
+    ],
+    "approver": "justin-del-rosario",
+    "approvedAt": "2024-01-01T00:00:00Z",
+    "status": "approved",
+    "note": "Authorizes publication of the owner-supplied justin-profile image; no unsupported copyright ownership claims."
+  }
+]

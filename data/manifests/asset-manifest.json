@@ -1,0 +1,33 @@
+[
+  {
+    "assetId": "justin-profile",
+    "repositoryPath": "public/images/profile.jpg",
+    "mediaCategory": "image",
+    "intendedSurfaces": [
+      "opening-statement",
+      "about-page",
+      "social-preview"
+    ],
+    "publicationStatus": "approved",
+    "alt": {
+      "classification": "informative",
+      "text": "Justin O. Del Rosario, full-stack developer"
+    },
+    "width": 4800,
+    "height": 3200,
+    "responsiveVariants": [
+      {
+        "path": "public/images/profile-640.jpg",
+        "width": 640
+      },
+      {
+        "path": "public/images/profile-1280.jpg",
+        "width": 1280
+      }
+    ],
+    "provenance": {
+      "type": "owner-supplied",
+      "publicationApprovalId": "approval-justin-profile"
+    }
+  }
+]

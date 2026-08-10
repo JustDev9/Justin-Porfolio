@@ -1,19 +1,10 @@
 "use client";
 
-import { createContext, useContext } from "react";
-import type Lenis from "@studio-freight/lenis";
-
-export interface LenisContextValue {
-  lenis: Lenis | null;
-}
-
-export const LenisContext = createContext<LenisContextValue>({ lenis: null });
-
 /**
- * Hook to access the Lenis smooth scroll instance.
- * Returns null if Lenis failed to initialize or is unavailable.
+ * Legacy hook — Lenis is now managed by SmoothScrollIsland.
+ * Retained for API compatibility during incremental migration.
+ * Always returns null; consumers should not depend on direct Lenis access.
  */
-export function useLenis(): Lenis | null {
-  const { lenis } = useContext(LenisContext);
-  return lenis;
+export function useLenis(): null {
+  return null;
 }
